@@ -1,5 +1,8 @@
 //! Plantillas maud. Sitio multipagina con shell compartida y cinco vistas.
-//! Titulos: Playfair combinando roman (normal) + italic (cursiva, en <em>).
+//! Reglas visuales de la dueña:
+//!   - Gráfico generativo iridiscente (p5.js) que "juega con la forma", con grano.
+//!   - Sobre inky (azul): SOLO line-art blanco (se dibuja con anime.js).
+//!   - Info en cajas blancas puras. Títulos Playfair roman + italic.
 
 use crate::content::*;
 use maud::{html, Markup, PreEscaped, DOCTYPE};
@@ -53,46 +56,46 @@ fn shell(active: &str, body: Markup) -> Markup {
                 footer {
                     div class="wrap" {
                         span { "Documento vivo · tu progreso, planificador y metas se guardan en este navegador." }
-                        span class="credito" { "Rust + maud · Javiera Riquelme" }
+                        span class="credito" { "Rust · maud · p5.js · anime.js — Javiera Riquelme" }
                     }
                 }
+                script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js" {}
+                script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js" {}
                 script src="app.js" {}
+                script src="visual.js" {}
             }
         }
     }
 }
 
+/// Diagrama de intersección: line-art BLANCO sobre inky (solo trazo, sin relleno).
+/// Cada elemento con clase `draw` lo anima anime.js (stroke-dashoffset).
 const DIAGRAMA: &str = r##"
-<svg viewBox="0 0 640 320" role="img" aria-label="Diagrama de la interseccion de competencias">
-  <defs>
-    <radialGradient id="nucleo" cx="50%" cy="42%" r="72%">
-      <stop offset="0%" stop-color="#5566d8"/><stop offset="60%" stop-color="#2a38ac"/><stop offset="100%" stop-color="#1d2b9c"/>
-    </radialGradient>
-  </defs>
-  <g stroke="#b9b4cc" stroke-width="1.3" stroke-dasharray="3 5">
-    <line x1="140" y1="78" x2="320" y2="160"/><line x1="140" y1="242" x2="320" y2="160"/>
-    <line x1="500" y1="78" x2="320" y2="160"/><line x1="500" y1="242" x2="320" y2="160"/>
-    <line x1="320" y1="44" x2="320" y2="160"/>
+<svg id="diagram" viewBox="0 0 640 330" role="img" aria-label="Interseccion de competencias">
+  <g fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round">
+    <line class="draw" x1="150" y1="86" x2="320" y2="165"/>
+    <line class="draw" x1="150" y1="244" x2="320" y2="165"/>
+    <line class="draw" x1="490" y1="86" x2="320" y2="165"/>
+    <line class="draw" x1="490" y1="244" x2="320" y2="165"/>
+    <line class="draw" x1="320" y1="56" x2="320" y2="165"/>
+    <circle class="draw" cx="150" cy="86" r="5"/>
+    <circle class="draw" cx="150" cy="244" r="5"/>
+    <circle class="draw" cx="490" cy="86" r="5"/>
+    <circle class="draw" cx="490" cy="244" r="5"/>
+    <circle class="draw" cx="320" cy="56" r="5"/>
+    <circle class="draw" cx="320" cy="165" r="58"/>
   </g>
-  <g font-family="Inter, sans-serif" fill="#141219">
-    <circle cx="140" cy="78" r="6" fill="#1d2b9c"/>
-    <text x="140" y="56" text-anchor="middle" font-size="13" font-weight="600">Redes · Distribuido</text>
-    <text x="140" y="98" text-anchor="middle" font-size="11" fill="#575060">Telematica</text>
-    <circle cx="140" cy="242" r="6" fill="#1d2b9c"/>
-    <text x="140" y="268" text-anchor="middle" font-size="13" font-weight="600">Datos · ML</text>
-    <text x="140" y="226" text-anchor="middle" font-size="11" fill="#575060">data science</text>
-    <circle cx="500" cy="78" r="6" fill="#ef4a23"/>
-    <text x="500" y="56" text-anchor="middle" font-size="13" font-weight="600">IoT · Ciberfisico</text>
-    <text x="500" y="98" text-anchor="middle" font-size="11" fill="#575060">ESP32 + sensores</text>
-    <circle cx="500" cy="242" r="6" fill="#ef4a23"/>
-    <text x="500" y="268" text-anchor="middle" font-size="13" font-weight="600">Paradigmas</text>
-    <text x="500" y="226" text-anchor="middle" font-size="11" fill="#575060">Haskell · C · Rust</text>
-    <circle cx="320" cy="44" r="6" fill="#c7a300"/>
-    <text x="320" y="26" text-anchor="middle" font-size="13" font-weight="600">Diseno · Escritura</text>
+  <g font-family="Inter, sans-serif" fill="#ffffff">
+    <text x="150" y="66" text-anchor="middle" font-size="12.5" font-weight="600">Redes · Distribuido</text>
+    <text x="150" y="266" text-anchor="middle" font-size="12.5" font-weight="600">Datos · ML</text>
+    <text x="490" y="66" text-anchor="middle" font-size="12.5" font-weight="600">IoT · Ciberfisico</text>
+    <text x="490" y="266" text-anchor="middle" font-size="12.5" font-weight="600">Paradigmas</text>
+    <text x="320" y="40" text-anchor="middle" font-size="12.5" font-weight="600">Diseno · Escritura</text>
   </g>
-  <circle cx="320" cy="160" r="60" fill="url(#nucleo)"/>
-  <text x="320" y="156" text-anchor="middle" font-size="15" font-style="italic" font-family="'Playfair Display', serif" fill="#ffffff">Seguridad</text>
-  <text x="320" y="177" text-anchor="middle" font-size="15" font-style="italic" font-family="'Playfair Display', serif" fill="#ffffff">de IA / agentes</text>
+  <g font-family="'Playfair Display', serif" fill="#ffffff" font-style="italic" text-anchor="middle">
+    <text x="320" y="161" font-size="15">Seguridad</text>
+    <text x="320" y="182" font-size="15">de IA / agentes</text>
+  </g>
 </svg>
 "##;
 
@@ -115,7 +118,7 @@ pub fn home() -> Markup {
                             a href="panel.html" { span class="q" { "Organiza tu semana" } span class="go" { "→ Ir al panel" } }
                         }
                     }
-                    div class="hero-aura" {}
+                    div id="specimen" class="specimen" aria-hidden="true" {}
                 }
             }
         }
@@ -124,25 +127,15 @@ pub fn home() -> Markup {
             div class="wrap" {
                 div class="tesis-grid" {
                     div {
-                        p class="eyebrow" { "La tesis" }
+                        p class="eyebrow" { "La tesis · la intersección" }
                         p class="tesis" { "Las cuatro áreas no son cuatro caminos: " em { "son uno." } }
+                        p class="desc" {
+                            "La habilidad de fondo es siempre la misma: " strong { "modelar un sistema complejo, encontrar dónde se rompe, y comunicarlo." }
+                            " Tu foco: seguridad de sistemas de IA y agentes, apoyada en redes e IoT — donde casi nadie reúne las cinco cosas a la vez."
+                        }
                     }
-                    div class="desc" {
-                        p { "La habilidad de fondo es siempre la misma: " strong { "modelar un sistema complejo, encontrar dónde se rompe, y comunicarlo." } }
-                        p { "Research es eso en lo desconocido; ciberseguridad, en cómo abusar algo; arquitectura, en cómo evitar que se rompa. La IA es donde todo eso está más vivo hoy." }
-                    }
+                    div class="diagram-wrap" { (PreEscaped(DIAGRAMA)) }
                 }
-            }
-        }
-
-        section {
-            div class="wrap" {
-                p class="eyebrow" { "La intersección" }
-                h2 class="title" { "Tu " em { "identidad" } " técnica" }
-                p class="muted" style="max-width:60ch" {
-                    "El foco: seguridad de sistemas de IA y agentes, apoyada en redes e IoT. Cada satélite es algo que ya tienes; el núcleo es dónde convergen — y dónde casi nadie reúne las cinco cosas a la vez."
-                }
-                div class="panel diagrama" { (PreEscaped(DIAGRAMA)) }
             }
         }
 

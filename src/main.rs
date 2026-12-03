@@ -26,6 +26,7 @@ fn main() -> std::io::Result<()> {
 
     fs::write(out.join("style.css"), include_str!("../static/style.css"))?;
     fs::write(out.join("app.js"), include_str!("../static/app.js"))?;
+    fs::write(out.join("visual.js"), include_str!("../static/visual.js"))?;
 
     println!("✓ Sitio generado en ./dist ({} páginas + style.css + app.js)", paginas.len());
     Ok(())
