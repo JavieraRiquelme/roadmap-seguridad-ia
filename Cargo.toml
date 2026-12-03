@@ -1,0 +1,13 @@
+[package]
+name = "roadmap-seguridad-ia"
+version = "0.1.0"
+edition = "2021"
+description = "Generador estatico del roadmap personal hacia la seguridad de sistemas de IA"
+authors = ["Javiera Riquelme"]
+
+[[bin]]
+name = "roadmap"
+path = "src/main.rs"
+
+[dependencies]
+maud = "0.26"
