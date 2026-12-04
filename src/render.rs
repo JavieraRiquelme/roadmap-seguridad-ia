@@ -62,6 +62,7 @@ struct Hero<'a> {
     v_top: &'a str,
     v_bot: &'a str,
     sub: bool, // true en paginas internas (un poco mas baja)
+    tema: &'a str, // combinacion de la paleta (clase css)
 }
 
 /// Sombras de hojas borrosas (las mismas en la cabecera y en la introduccion).
@@ -89,7 +90,7 @@ fn hero(h: &Hero) -> Markup {
     let vw = 134.0 / largo;
     let vw_m = 154.0 / largo;
     html! {
-        main.hero.sub[h.sub] id="hero" style={ "--mark:" (format!("{vw:.2}")) "vw;--mark-m:" (format!("{vw_m:.2}")) "vw" } {
+        main.hero.sub[h.sub].(h.tema) id="hero" style={ "--mark:" (format!("{vw:.2}")) "vw;--mark-m:" (format!("{vw_m:.2}")) "vw" } {
             (sombras())
             nav.tabs aria-label="Secciones" {
                 @for (href, label) in TABS {
@@ -125,6 +126,7 @@ pub fn home() -> Markup {
             v_top: "edición 2026",
             v_bot: "4 pilares · 3 capas",
             sub: false,
+            tema: "t-wasabi",
         }))
         section.accesos aria-labelledby="acc-t" {
             div.acc-head {
@@ -185,6 +187,7 @@ pub fn pilar(slug: &str) -> Markup {
             v_top: &v_top,
             v_bot: "base · sólido · investigación",
             sub: true,
+            tema: tema_pilar(p.slug),
         }))
         @if let Some(n) = p.nota {
             section.etica aria-labelledby="nota-t" {
@@ -236,23 +239,45 @@ pub fn pilar(slug: &str) -> Markup {
     })
 }
 
+/// Cada pilar combina la paleta distinto; la portada queda en wasabi.
+fn tema_pilar(slug: &str) -> &'static str {
+    match slug {
+        "busqueda" => "t-celeste",
+        "ciberseguridad" => "t-cafe",
+        "ia-engineering" => "t-noche",
+        _ => "t-hielo",
+    }
+}
+
 /// "a -> b" se muestra como "a → b".
 fn flechas(t: &str) -> String {
     t.replace("->", "→")
 }
 
+/// Cabecera de herramientas (Panel, Biblioteca): banda cafe baja, distinta del hero de los pilares.
+fn banda(activo: &str, palabra: &str, l1: &str, l2: &str, dato: &str) -> Markup {
+    html! {
+        header.banda {
+            nav.tabs aria-label="Secciones" {
+                @for (href, label) in TABS {
+                    a.tab.on[href == activo] href=(href) aria-current=[(href == activo).then_some("page")] { (label) }
+                }
+            }
+            div.banda-fila {
+                h1.banda-t { (palabra) }
+                div.banda-lado {
+                    p { (l1) br; (l2) }
+                    span.banda-dato { (dato) }
+                }
+            }
+        }
+    }
+}
+
 /// Panel: por ahora solo la cabecera.
 pub fn panel() -> Markup {
     shell("Panel", html! {
-        (hero(&Hero {
-            activo: "panel.html",
-            palabra: "Panel",
-            linea1: "Tu semana, tus metas",
-            linea2: "y cuánto llevas.",
-            v_top: "seguimiento",
-            v_bot: "practicar · escribir",
-            sub: true,
-        }))
+        (banda("panel.html", "Panel", "Tu semana, tus metas", "y cuánto llevas.", "seguimiento"))
     })
 }
 
@@ -261,14 +286,30 @@ pub fn biblioteca() -> Markup {
     let total: usize = content::pilares().iter().flat_map(|p| &p.capas).map(|c| c.recursos.len()).sum();
     let v_top = format!("{total} recursos");
     shell("Biblioteca", html! {
-        (hero(&Hero {
-            activo: "biblioteca.html",
-            palabra: "Biblioteca",
-            linea1: "Todo el material,",
-            linea2: "filtrable por pilar.",
-            v_top: &v_top,
-            v_bot: "libros · cursos · labs · papers",
-            sub: true,
-        }))
+        (banda("biblioteca.html", "Biblioteca", "Todo el material,", "ordenado por pilar.", &v_top))
+        section.indice aria-label="Índice de recursos" {
+            span.lado.izq aria-hidden="true" { "PILARES" }
+            span.lado.der aria-hidden="true" { "PILARES" }
+            div.indice-cols {
+                @for p in content::pilares().iter() {
+                    div.grupo {
+                        h2.grupo-t { span.grupo-n { (p.codigo) } (p.nombre.to_uppercase()) }
+                        @for c in &p.capas {
+                            @for r in &c.recursos {
+                                div.item {
+                                    @if let Some(u) = r.url {
+                                        a.item-n href=(u) target="_blank" rel="noopener" { (r.nombre) "\u{a0}↗" }
+                                    } @else {
+                                        span.item-n { (r.nombre) }
+                                    }
+                                    span.item-s { (r.nota) }
+                                    span.item-k { (c.nivel) " · " (r.tipo.etiqueta()) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     })
 }

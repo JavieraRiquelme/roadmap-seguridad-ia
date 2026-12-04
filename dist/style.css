@@ -11,7 +11,7 @@ body{background:var(--matcha);color:var(--ink);font-family:var(--sans);
      -webkit-font-smoothing:antialiased;overflow-x:hidden}
 
 .hero,.intro{position:relative;height:100vh;min-height:600px;overflow:hidden;
-  background:radial-gradient(120% 90% at 60% 40%,var(--matcha) 0%,var(--matcha-2) 100%)}
+  background-color:var(--matcha);background-image:radial-gradient(120% 90% at 60% 40%,var(--matcha) 0%,var(--matcha-2) 100%)}
 /* grano fino y fuerte, como la referencia */
 .hero::after,.intro::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -140,3 +140,56 @@ body{background:var(--matcha);color:var(--ink);font-family:var(--sans);
 .etica .etiqueta{position:static!important;margin:0 0 clamp(18px,2vw,28px)}
 .etica-txt{margin:0 auto;max-width:24em;font-weight:600;font-size:clamp(20px,2.2vw,34px);
   line-height:1.06;letter-spacing:-0.025em}
+
+/* ---------- biblioteca: indice en columnas, como un programa impreso ---------- */
+.indice{position:relative;isolation:isolate;background:var(--matcha);
+  padding:clamp(56px,7vw,110px) max(56px,8vw) clamp(70px,8vw,130px)}
+.indice::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:.45;mix-blend-mode:overlay}
+.lado{position:absolute;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;text-orientation:upright;
+  font-size:12px;font-weight:500;letter-spacing:.35em}
+.lado.izq{left:max(18px,2.4vw)}
+.lado.der{right:max(18px,2.4vw)}
+.indice-cols{columns:4 14em;column-gap:clamp(16px,2vw,28px)}
+.grupo{margin-bottom:clamp(26px,3vw,44px)}
+.grupo-t{break-after:avoid;break-inside:avoid;margin:0;padding:0 0 .7em;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:400;font-size:clamp(12px,1vw,14px);
+  letter-spacing:.06em;border-bottom:2.5px solid var(--ink)}
+.grupo-n{margin-right:1.2em}
+.item{break-inside:avoid;display:grid;gap:1px;padding:.55em .3em .7em .7em;border-top:1px solid var(--ink)}
+.grupo-t + .item{border-top:0}
+.item-n{color:var(--ink);text-decoration:none;text-transform:uppercase;font-weight:500;
+  font-size:13.5px;letter-spacing:.04em;line-height:1.15}
+a.item-n:hover{text-decoration:underline;text-underline-offset:3px}
+a.item-n:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.item-s{font-size:12.5px;line-height:1.25;opacity:.85}
+.item-k{font-weight:900;font-size:13px;margin-top:2px}
+@media (max-width:600px){ .indice{padding-left:44px;padding-right:44px} .lado{font-size:10px} }
+
+/* ---------- cabecera de herramientas: banda cafe ---------- */
+.banda{position:relative;isolation:isolate;background:var(--ink);color:var(--pink);
+  min-height:max(340px,42vh);display:flex;flex-direction:column;justify-content:flex-end;
+  padding:90px max(22px,6vw) clamp(28px,4vw,56px)}
+.banda::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:.35;mix-blend-mode:overlay}
+.banda .tab{color:var(--pink)}
+.banda .tab.on{border-color:var(--pink)}
+.banda .tab:focus-visible{outline-color:var(--pink)}
+.banda-fila{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.banda-t{margin:0;font-weight:600;font-size:clamp(56px,9.5vw,150px);letter-spacing:-0.045em;line-height:.85}
+.banda-lado{display:grid;gap:14px;justify-items:end;text-align:right;padding-bottom:.4em}
+.banda-lado p{margin:0;font-size:clamp(16px,1.5vw,22px);line-height:1.2;font-weight:500}
+.banda-dato{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:600px){ .banda-lado{justify-items:start;text-align:left} }
+
+/* ---------- combinaciones de paleta por pilar (solo la cabecera) ----------
+   --matcha/--matcha-2 = fondo, --leaf = sombras, --ink = texto */
+.hero.t-celeste{--matcha:#d7efff;--matcha-2:#c4e3f7;--leaf:#351e28;--ink:#351e28}
+.hero.t-cafe{--matcha:#351e28;--matcha-2:#2a1720;--leaf:#e9f056;--ink:#d7efff}
+.hero.t-noche{--matcha:#351e28;--matcha-2:#2a1720;--leaf:#d7efff;--ink:#e9f056}
+.hero.t-hielo{--matcha:#d7efff;--matcha-2:#c4e3f7;--leaf:#e9f056;--ink:#351e28}
+.hero{color:var(--ink)}
+.hero.t-cafe .sombras,.hero.t-noche .sombras{opacity:.4}
+.hero.t-hielo .sombras{opacity:.95}
