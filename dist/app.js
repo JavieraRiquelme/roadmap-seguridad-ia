@@ -46,7 +46,6 @@
 (function () {
   "use strict";
   if (!window.matchMedia || !matchMedia("(pointer: fine)").matches) return;
-  var PLUM = "#351e28";
 
   // aguja afilada desde el centro (50,50) hacia un angulo
   function needle(deg, len, hw) {
@@ -63,8 +62,8 @@
     '<feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" result="n"/>' +
     '<feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.1" result="m"/>' +
     '<feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs>' +
-    '<g filter="url(#gc)" fill="' + PLUM + '">' + grain.map(function (n) { return '<path d="' + needle(n[0], n[1], 4.6) + '"/>'; }).join("") + '</g>' +
-    '<g fill="' + PLUM + '">' + solid.map(function (n) { return '<path d="' + needle(n[0], n[1], 3.6) + '"/>'; }).join("") +
+    '<g filter="url(#gc)" fill="currentColor">' + grain.map(function (n) { return '<path d="' + needle(n[0], n[1], 4.6) + '"/>'; }).join("") + '</g>' +
+    '<g fill="currentColor">' + solid.map(function (n) { return '<path d="' + needle(n[0], n[1], 3.6) + '"/>'; }).join("") +
     '</g></svg>';
 
   var cur = document.createElement("div");
@@ -77,6 +76,8 @@
     cur.classList.add("on");
     var link = e.target.closest && e.target.closest("a,button");
     cur.classList.toggle("big", !!link);
+    // sobre fondos oscuros (cuadrados cafe) el cursor pasa a celeste
+    cur.classList.toggle("light", !!(e.target.closest && e.target.closest(".cafe,[data-dark]")));
   });
   document.addEventListener("pointerleave", function () { cur.classList.remove("on"); });
   window.addEventListener("blur", function () { cur.classList.remove("on"); });

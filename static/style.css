@@ -59,8 +59,9 @@ body{background:var(--matcha);color:var(--ink);font-family:var(--sans);
 /* cursor: estrella de puntas largas (solida + granulada + dos puntos) */
 @media (pointer:fine){ html,body,a{cursor:none} }
 .cur{position:fixed;left:0;top:0;width:52px;height:52px;margin:-26px 0 0 -26px;
-  pointer-events:none;z-index:100;opacity:0;transition:opacity .25s}
+  pointer-events:none;z-index:100;opacity:0;color:var(--ink);transition:opacity .25s,color .2s}
 .cur.on{opacity:1}
+.cur.light{color:var(--pink)}
 .cur svg{width:100%;height:100%;display:block;overflow:visible;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .cur.big svg{transform:scale(1.55)}
 @media (pointer:coarse){ .cur{display:none} }
