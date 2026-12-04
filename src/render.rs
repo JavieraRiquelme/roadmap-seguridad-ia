@@ -2,6 +2,8 @@
 
 use maud::{html, Markup, DOCTYPE};
 
+use crate::content;
+
 /// Tabs de navegacion: solo texto negro.
 const TABS: [(&str, &str); 7] = [
     ("index.html", "Fundamentos"),
@@ -12,6 +14,20 @@ const TABS: [(&str, &str); 7] = [
     ("panel.html", "Panel"),
     ("biblioteca.html", "Biblioteca"),
 ];
+
+/// Accesos directos: (href, numero, titulo, bajada).
+fn accesos() -> Vec<(String, String, String, String)> {
+    let mut v: Vec<(String, String, String, String)> = content::pilares()
+        .into_iter()
+        .map(|p| {
+            let href = if p.slug == "ia-engineering" { "ia.html".to_string() } else { format!("{}.html", p.slug) };
+            (href, p.codigo.to_string(), p.nombre.to_string(), p.lema.to_string())
+        })
+        .collect();
+    v.push(("panel.html".into(), "05".into(), "Panel".into(), "Tu semana, tus metas y cuánto llevas.".into()));
+    v.push(("biblioteca.html".into(), "06".into(), "Biblioteca".into(), "Todo el material, filtrable por pilar.".into()));
+    v
+}
 
 /// Sombras difusas tipo luz entre hojas: x%, y%, ancho%, alto%, rotacion, opacidad.
 const SOMBRAS: [(f32, f32, f32, f32, f32, f32); 13] = [
@@ -63,6 +79,24 @@ pub fn home() -> Markup {
                     span.pill id="pill" { "HUB DE ESTUDIO" }
 
                     h1.mark { "fundamentos" }
+                }
+
+                section.accesos aria-labelledby="acc-t" {
+                    div.acc-head {
+                        h2 id="acc-t" { "Contenidos" }
+                        span { "accesos directos" }
+                    }
+                    div.grid {
+                        @for (i, (href, num, titulo, bajada)) in accesos().iter().enumerate() {
+                            a.sq.cafe[(i % 2 == 0)].celeste[(i % 2 == 1)] href=(href) {
+                                div.sq-top { span.num { (num) } span.arr { "↗" } }
+                                div {
+                                    h3 { (titulo) }
+                                    p { (bajada) }
+                                }
+                            }
+                        }
+                    }
                 }
                 script src="app.js" {}
             }
