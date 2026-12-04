@@ -139,3 +139,66 @@
   window.addEventListener("blur", function () { cur.classList.remove("on"); });
 
 })();
+
+/* Progreso compartido: los botones "hecho" de cada pilar y del panel usan la misma
+   memoria (localStorage), asi el panel y las barras se actualizan solos. */
+(function () {
+  "use strict";
+  var K_PROG = "hub.progreso", K_SEM = "hub.semana";
+  function leer(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+  function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+  var hechos = leer(K_PROG);
+
+  function pintar() {
+    // cada boton refleja si esta hecho
+    [].forEach.call(document.querySelectorAll(".paso[data-id]"), function (b) {
+      var on = !!hechos[b.dataset.id];
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (b.classList.contains("marcar")) b.textContent = on ? "hecho" : "marcar como hecho";
+    });
+    // cada fila de progreso (panel y pilares) cuenta lo hecho de su pilar
+    [].forEach.call(document.querySelectorAll(".prog-fila[data-pilar]"), function (fila) {
+      var pre = fila.dataset.pilar + "-", total = 6, n = 0;
+      Object.keys(hechos).forEach(function (k) { if (hechos[k] && k.indexOf(pre) === 0) n++; });
+      var h = fila.querySelector(".hechos"); if (h) h.textContent = n;
+      var bar = fila.querySelector(".prog-barra span"); if (bar) bar.style.width = (n / total) * 100 + "%";
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".paso[data-id]");
+    if (!b) return;
+    if (hechos[b.dataset.id]) delete hechos[b.dataset.id]; else hechos[b.dataset.id] = true;
+    guardar(K_PROG, hechos);
+    pintar();
+  });
+
+  // plan de la semana: se guarda al escribir y avisa "guardado"
+  var semana = leer(K_SEM);
+  function llenarSemana() {
+    [].forEach.call(document.querySelectorAll("textarea[data-dia]"), function (t) {
+      if (document.activeElement !== t) t.value = semana[t.dataset.dia] || "";
+    });
+  }
+  [].forEach.call(document.querySelectorAll("textarea[data-dia]"), function (t) {
+    var est = t.parentNode.querySelector(".dia-estado"), timer;
+    t.addEventListener("input", function () {
+      semana[t.dataset.dia] = t.value;
+      var ok = guardar(K_SEM, semana);
+      if (!est) return;
+      est.textContent = ok ? "guardado" : "no se pudo guardar";
+      clearTimeout(timer); timer = setTimeout(function () { est.textContent = ""; }, 1400);
+    });
+  });
+
+  // si cambia en otra pestana o al volver con "atras", se vuelve a leer
+  window.addEventListener("storage", function (e) {
+    if (e.key === K_PROG) { hechos = leer(K_PROG); pintar(); }
+    if (e.key === K_SEM) { semana = leer(K_SEM); llenarSemana(); }
+  });
+  window.addEventListener("pageshow", function () { hechos = leer(K_PROG); semana = leer(K_SEM); pintar(); llenarSemana(); });
+
+  pintar();
+  llenarSemana();
+})();

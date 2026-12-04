@@ -211,10 +211,14 @@ pub fn pilar(slug: &str) -> Markup {
                         div.col {
                             h3.rot { "PRACTICAR" }
                             p { (c.practicar) }
+                            button.paso.marcar type="button" aria-pressed="false"
+                                data-id={ (p.slug) "-" (c.codigo) "-practicar" } { "marcar como hecho" }
                         }
                         div.col {
                             h3.rot { "ESCRIBIR" }
                             p { (c.escribir) }
+                            button.paso.marcar type="button" aria-pressed="false"
+                                data-id={ (p.slug) "-" (c.codigo) "-escribir" } { "marcar como hecho" }
                         }
                         div.col {
                             h3.rot { "RECURSOS" }
@@ -274,10 +278,50 @@ fn banda(activo: &str, palabra: &str, l1: &str, l2: &str, dato: &str) -> Markup 
     }
 }
 
-/// Panel: por ahora solo la cabecera.
+/// Los 7 dias mas una casilla de metas, para llenar la grilla de 4 x 2.
+fn dias_semana() -> Vec<(&'static str, &'static str, &'static str)> {
+    let mut v: Vec<_> = content::dias().iter().map(|d| (d.id, d.nombre, "¿Qué toca?")).collect();
+    v.push(("metas", "Metas", "¿Qué quieres lograr esta semana?"));
+    v
+}
+
+/// Panel: progreso por pilar y plan de la semana.
 pub fn panel() -> Markup {
     shell("Panel", html! {
         (banda("panel.html", "Panel", "Tu semana, tus metas", "y cuánto llevas.", "seguimiento"))
+        section.progreso aria-labelledby="prog-t" {
+            div.sec-head {
+                h2.etiqueta id="prog-t" { "PROGRESO POR PILAR" }
+                span.sec-nota { "Avanza solo a medida que marcas como hecho cada contenido de los pilares." }
+            }
+            @for p in content::pilares() {
+                div.prog-fila data-pilar=(p.slug) {
+                    div.prog-id {
+                        span.prog-cod { (p.codigo) "  " (p.nombre.to_uppercase()) }
+                        a.prog-link href=(archivo_pilar(p.slug)) { "ver pilar ↗" }
+                    }
+                    div.prog-barra aria-hidden="true" { span {} }
+                    div.prog-num { span.hechos { "0" } span.total { "/" (p.capas.len() * 2) } }
+                }
+            }
+        }
+        section.semana aria-labelledby="sem-t" {
+            div.sec-head {
+                h2.etiqueta id="sem-t" { "PLAN DE LA SEMANA" }
+                span.sec-nota { "Escribe qué toca cada día. También se guarda solo." }
+            }
+            div.dias {
+                @for (i, (id, nombre, ph)) in dias_semana().iter().enumerate() {
+                    // tablero de ajedrez en 4 columnas x 2 filas
+                    @let cafe = (i / 4 + i % 4) % 2 == 0;
+                    label.dia.cafe[cafe].celeste[!cafe] {
+                        span.dia-n { (nombre) }
+                        textarea data-dia=(id) rows="6" placeholder=(ph) {}
+                        span.dia-estado aria-live="polite" {}
+                    }
+                }
+            }
+        }
     })
 }
 

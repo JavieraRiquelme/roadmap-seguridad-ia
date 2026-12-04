@@ -169,7 +169,7 @@ a.item-n:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 /* ---------- cabecera de herramientas: banda cafe ---------- */
 .banda{position:relative;isolation:isolate;background:var(--ink);color:var(--pink);
-  min-height:max(340px,42vh);display:flex;flex-direction:column;justify-content:flex-end;
+  min-height:clamp(300px,42vh,460px);display:flex;flex-direction:column;justify-content:flex-end;
   padding:90px max(22px,6vw) clamp(28px,4vw,56px)}
 .banda::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -193,3 +193,74 @@ a.item-n:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .hero{color:var(--ink)}
 .hero.t-cafe .sombras,.hero.t-noche .sombras{opacity:.4}
 .hero.t-hielo .sombras{opacity:.95}
+
+/* ---------- panel ---------- */
+.progreso,.semana{position:relative;isolation:isolate;background:var(--matcha);padding:clamp(48px,6vw,96px) max(22px,6vw)}
+.semana{padding-top:0}
+.progreso::after,.semana::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:.45;mix-blend-mode:overlay}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
+  padding-bottom:.8em;border-bottom:2.5px solid var(--ink);margin-bottom:clamp(8px,1vw,14px)}
+.sec-head .etiqueta{position:static!important}
+.sec-nota{font-size:clamp(13px,1vw,15px);opacity:.8;max-width:42ch}
+.prog-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) clamp(110px,10vw,170px);
+  align-items:center;gap:clamp(14px,2.4vw,40px);padding:clamp(18px,2vw,28px) 0;border-bottom:1px solid var(--ink)}
+.prog-id{display:grid;gap:6px}
+.prog-cod{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:clamp(12px,1vw,14px);letter-spacing:.06em;white-space:pre}
+.prog-link{color:var(--ink);font-size:13px;text-decoration:none;opacity:.8}
+.prog-link:hover{text-decoration:underline;text-underline-offset:3px;opacity:1}
+.prog-num{font-weight:600;font-size:clamp(44px,5.5vw,88px);letter-spacing:-0.045em;line-height:.85;white-space:nowrap}
+.prog-num .total{opacity:.35}
+.prog-barra{height:clamp(14px,1.4vw,20px);border-radius:999px;overflow:hidden;
+  background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.prog-barra span{display:block;height:100%;width:0;border-radius:inherit;background:var(--ink);transition:width .6s cubic-bezier(.3,1,.4,1)}
+.prog-num{text-align:right}
+.dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(8px,1vw,14px);margin-top:clamp(16px,2vw,26px)}
+.dia{display:flex;flex-direction:column;gap:10px;border-radius:clamp(16px,1.6vw,24px);padding:clamp(14px,1.4vw,20px);min-height:220px}
+.dia.cafe{background:var(--ink);color:var(--pink)}
+.dia.celeste{background:var(--pink);color:var(--ink)}
+.dia-n{font-weight:600;font-size:clamp(17px,1.4vw,22px);letter-spacing:-0.02em}
+.dia textarea{flex:1;resize:none;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1.35;padding:0;outline:none;cursor:inherit}
+.dia textarea::placeholder{color:inherit;opacity:.5}
+.dia:focus-within{box-shadow:0 0 0 2.5px var(--matcha),0 0 0 5px var(--ink)}
+@media (max-width:1000px){
+  .prog-fila{grid-template-columns:1fr auto}
+  .prog-barra{grid-column:1/-1;grid-row:2}
+  .dias{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  .dias{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* botones "marcar como hecho" dentro de las capas (siguen el color de la banda) */
+.capa .paso.marcar{margin-top:14px;border-color:currentColor;color:inherit}
+.capa .paso.marcar[aria-pressed="true"]{background:currentColor}
+.capa.cafe .paso.marcar[aria-pressed="true"]{background:var(--pink);color:var(--ink)}
+.capa.celeste .paso.marcar[aria-pressed="true"]{background:var(--ink);color:var(--pink)}
+.capa .paso:focus-visible{outline-color:currentColor}
+.dia-estado{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.06em;min-height:1.2em;opacity:.75}
+
+/* panel: progreso compacto, mas espacio para la semana */
+.progreso{padding-top:clamp(32px,4vw,56px);padding-bottom:clamp(28px,3vw,44px)}
+.progreso .sec-head{margin-bottom:4px}
+.progreso .prog-fila{grid-template-columns:minmax(0,1fr) minmax(0,3fr) 4.2em;gap:clamp(12px,1.8vw,28px);padding:10px 0}
+.progreso .prog-id{display:flex;align-items:baseline;gap:14px}
+.progreso .prog-link{font-size:12px}
+.progreso .prog-num{font-size:clamp(20px,1.8vw,28px);letter-spacing:-0.03em}
+.progreso .prog-barra{height:8px}
+.semana{padding-bottom:clamp(64px,8vw,130px)}
+.semana .dias{gap:clamp(10px,1.2vw,18px);margin-top:clamp(20px,2.4vw,32px)}
+.semana .dia{min-height:clamp(340px,52vh,520px);padding:clamp(16px,1.6vw,24px)}
+.semana .dia-n{font-size:clamp(20px,1.7vw,28px)}
+.semana .dia textarea{font-size:15px;line-height:1.45}
+@media (max-width:1000px){ .progreso .prog-fila{grid-template-columns:1fr 4.2em} .semana .dia{min-height:300px} }
+/* plan semanal: 4 x 2 a pantalla completa, con margenes */
+.semana{min-height:100vh;display:flex;flex-direction:column;padding:clamp(28px,3vw,48px) max(22px,4vw)}
+.semana .dias{flex:1;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr}
+.semana .dia{min-height:0}
+@media (max-width:700px){
+  .semana{min-height:0}
+  .semana .dias{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+  .semana .dia{min-height:260px}
+}
