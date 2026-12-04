@@ -1,146 +1,88 @@
-/* Interactividad del roadmap. Todo se guarda en localStorage de este navegador.
-   Cada bloque esta envuelto en try/catch porque el almacenamiento puede fallar
-   (ventana privada, permisos, etc.) sin que la pagina deje de funcionar. */
+/* Banner interactivo: parallax de bloques, rastro rosa a mano que sigue al mouse,
+   badge que gira hacia el puntero. Sin librerias. */
 (function () {
   "use strict";
+  var banner = document.getElementById("banner");
+  if (!banner) return;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var blks = [].slice.call(banner.querySelectorAll(".blk"));
+  var badge = document.getElementById("badge");
+  var cv = document.getElementById("trail");
+  var ctx = cv.getContext("2d");
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var PINK = "#f39bd6";
 
-  var NS = "roadmap-seg-ia:";
-  function load(key, fallback) {
-    try { var v = localStorage.getItem(NS + key); return v == null ? fallback : JSON.parse(v); }
-    catch (e) { return fallback; }
+  var tx = 0, ty = 0, cx = 0, cy = 0, moved = false, t0 = performance.now();
+  var ang = 0, tang = -40, pts = [];
+
+  function size() {
+    var r = banner.getBoundingClientRect();
+    cv.width = Math.round(r.width * DPR);
+    cv.height = Math.round(r.height * DPR);
   }
-  function save(key, value) {
-    try { localStorage.setItem(NS + key, JSON.stringify(value)); } catch (e) {}
-  }
+  size();
+  window.addEventListener("resize", size);
 
-  /* ---------- 1. Tareas + barra de progreso ---------- */
-  var tasks = [].slice.call(document.querySelectorAll("input.task"));
-  var doneMap = load("tasks", {});
-  var fill = document.getElementById("bar-fill");
-  var label = document.getElementById("pct-label");
-
-  function refreshProgress() {
-    var done = tasks.filter(function (t) { return t.checked; }).length;
-    var total = tasks.length;
-    var pct = total ? Math.round((done / total) * 100) : 0;
-    if (fill) fill.style.width = pct + "%";
-    if (label) label.textContent = done + " / " + total + " tareas · " + pct + "%";
-    document.querySelectorAll(".phase").forEach(function (ph) {
-      var ins = ph.querySelectorAll("input.task");
-      var all = ins.length > 0 && [].every.call(ins, function (i) { return i.checked; });
-      ph.classList.toggle("done-all", all);
-    });
-  }
-
-  tasks.forEach(function (t) {
-    if (doneMap[t.id]) t.checked = true;
-    t.addEventListener("change", function () {
-      doneMap[t.id] = t.checked;
-      save("tasks", doneMap);
-      refreshProgress();
-    });
-  });
-  if (tasks.length) save("tasksTotal", tasks.length); // para el medidor del panel
-  refreshProgress();
-
-  var resetBtn = document.getElementById("reset-btn");
-  if (resetBtn) {
-    resetBtn.addEventListener("click", function () {
-      doneMap = {};
-      save("tasks", doneMap);
-      tasks.forEach(function (t) { t.checked = false; });
-      refreshProgress();
-    });
+  function addPoint(x, y) {
+    var last = pts[pts.length - 1];
+    if (last && Math.hypot(x - last.x, y - last.y) < 5) return;
+    // pequeno temblor para que parezca trazo a mano
+    pts.push({ x: x + (Math.random() - 0.5) * 2, y: y + (Math.random() - 0.5) * 2, t: performance.now() });
+    if (pts.length > 220) pts.shift();
   }
 
-  /* ---------- 2. Planificador semanal (autoguardado) ---------- */
-  var planMap = load("plan", {});
-  [].slice.call(document.querySelectorAll("textarea.plan")).forEach(function (ta) {
-    if (planMap[ta.id]) ta.value = planMap[ta.id];
-    ta.addEventListener("input", function () {
-      planMap[ta.id] = ta.value;
-      save("plan", planMap);
-    });
+  banner.addEventListener("pointermove", function (e) {
+    var r = banner.getBoundingClientRect();
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    tx = (x / r.width) * 2 - 1;
+    ty = (y / r.height) * 2 - 1;
+    moved = true;
+    if (!reduce) addPoint(x, y);
+    if (badge) {
+      var b = badge.getBoundingClientRect();
+      tang = Math.atan2(e.clientY - (b.top + b.height / 2), e.clientX - (b.left + b.width / 2)) * 180 / Math.PI;
+    }
   });
 
-  /* ---------- 3. Metas con fecha ---------- */
-  var goals = load("goals", []);
-  var listEl = document.getElementById("goal-list");
-  var emptyEl = document.getElementById("goal-empty");
-  var textEl = document.getElementById("goal-text");
-  var dateEl = document.getElementById("goal-date");
-  var addEl = document.getElementById("goal-add");
-
-  function fmtDate(iso) {
-    if (!iso) return "sin fecha";
-    var p = iso.split("-");
-    if (p.length !== 3) return iso;
-    return p[2] + "/" + p[1] + "/" + p[0];
+  function drawTrail(now) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    var LIFE = 1600;
+    while (pts.length && now - pts[0].t > LIFE) pts.shift();
+    if (pts.length < 3) return;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = PINK;
+    for (var i = 1; i < pts.length - 1; i++) {
+      var a = pts[i - 1], b = pts[i], c = pts[i + 1];
+      var life = 1 - (now - b.t) / LIFE;
+      if (life <= 0) continue;
+      ctx.globalAlpha = Math.min(1, life * 1.4);
+      ctx.lineWidth = 7 * DPR * (0.35 + 0.65 * life);
+      ctx.beginPath();
+      ctx.moveTo((a.x + b.x) / 2 * DPR, (a.y + b.y) / 2 * DPR);
+      ctx.quadraticCurveTo(b.x * DPR, b.y * DPR, (b.x + c.x) / 2 * DPR, (b.y + c.y) / 2 * DPR);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
-  function renderGoals() {
-    if (!listEl) return;
-    listEl.innerHTML = "";
-    if (emptyEl) emptyEl.style.display = goals.length ? "none" : "block";
-    // ordenar: pendientes primero, luego por fecha
-    goals
-      .map(function (g, i) { return { g: g, i: i }; })
-      .sort(function (a, b) {
-        if (a.g.done !== b.g.done) return a.g.done ? 1 : -1;
-        var da = a.g.date || "9999", db = b.g.date || "9999";
-        return da < db ? -1 : da > db ? 1 : 0;
-      })
-      .forEach(function (wrap) {
-        var g = wrap.g, idx = wrap.i;
-        var li = document.createElement("li");
-        if (g.done) li.className = "done";
-
-        var cb = document.createElement("input");
-        cb.type = "checkbox"; cb.checked = !!g.done;
-        cb.addEventListener("change", function () { goals[idx].done = cb.checked; save("goals", goals); renderGoals(); });
-
-        var txt = document.createElement("span");
-        txt.className = "g-text"; txt.textContent = g.text;
-
-        var dt = document.createElement("span");
-        dt.className = "g-date"; dt.textContent = fmtDate(g.date);
-
-        var del = document.createElement("button");
-        del.className = "g-del"; del.type = "button"; del.textContent = "×";
-        del.title = "Eliminar";
-        del.addEventListener("click", function () { goals.splice(idx, 1); save("goals", goals); renderGoals(); });
-
-        li.appendChild(cb); li.appendChild(txt); li.appendChild(dt); li.appendChild(del);
-        listEl.appendChild(li);
-      });
+  function loop(now) {
+    if (!moved) { // deriva suave mientras nadie mueve el mouse
+      var s = (now - t0) / 1000;
+      tx = Math.sin(s * 0.35) * 0.5;
+      ty = Math.cos(s * 0.27) * 0.4;
+    }
+    cx += (tx - cx) * 0.06;
+    cy += (ty - cy) * 0.06;
+    for (var i = 0; i < blks.length; i++) {
+      var d = +blks[i].dataset.d || 0.5;
+      blks[i].style.transform = "translate3d(" + (cx * d * -42).toFixed(2) + "px," + (cy * d * -30).toFixed(2) + "px,0)";
+    }
+    var diff = ((tang - ang + 540) % 360) - 180;
+    ang += diff * 0.08;
+    if (badge) badge.style.transform = "rotate(" + ang.toFixed(1) + "deg)";
+    drawTrail(now);
+    requestAnimationFrame(loop);
   }
-
-  function addGoal() {
-    if (!textEl) return;
-    var t = textEl.value.trim();
-    if (!t) { textEl.focus(); return; }
-    goals.push({ text: t, date: dateEl ? dateEl.value : "", done: false });
-    save("goals", goals);
-    textEl.value = ""; if (dateEl) dateEl.value = "";
-    renderGoals();
-    textEl.focus();
-  }
-
-  if (addEl) addEl.addEventListener("click", addGoal);
-  if (textEl) textEl.addEventListener("keydown", function (e) { if (e.key === "Enter") addGoal(); });
-  renderGoals();
-
-  /* ---------- 4. Filtro de recursos ---------- */
-  var chips = [].slice.call(document.querySelectorAll(".chip"));
-  var cards = [].slice.call(document.querySelectorAll(".recurso"));
-  chips.forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      var f = chip.getAttribute("data-filter");
-      chips.forEach(function (c) { c.classList.toggle("active", c === chip); });
-      cards.forEach(function (card) {
-        var show = f === "todos" || card.getAttribute("data-tag") === f;
-        card.classList.toggle("hidden", !show);
-      });
-    });
-  });
+  if (!reduce) requestAnimationFrame(loop);
 })();
