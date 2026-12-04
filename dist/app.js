@@ -71,13 +71,69 @@
   cur.innerHTML = svg;
   document.body.appendChild(cur);
 
+  // ---- deteccion de "esta encima del color cafe" ----
+  var CAFE = "rgb(53, 30, 40)";
+  var probe = document.createElement("canvas");
+  var pctx = probe.getContext("2d", { willReadFrequently: true });
+
+  function caret(x, y) {
+    if (document.caretPositionFromPoint) {
+      var p = document.caretPositionFromPoint(x, y);
+      return p ? { node: p.offsetNode, off: p.offset } : null;
+    }
+    if (document.caretRangeFromPoint) {
+      var r = document.caretRangeFromPoint(x, y);
+      return r ? { node: r.startContainer, off: r.startOffset } : null;
+    }
+    return null;
+  }
+
+  // dibuja la letra en un canvas y mira si el punto cae sobre tinta
+  function sobreLetra(node, off, x, y) {
+    if (off < 0 || off >= node.length) return false;
+    var rg = document.createRange();
+    rg.setStart(node, off); rg.setEnd(node, off + 1);
+    var b = rg.getBoundingClientRect();
+    if (x < b.left || x > b.right || y < b.top || y > b.bottom) return false;
+    var cs = getComputedStyle(node.parentElement);
+    if (cs.color !== CAFE) return false;
+    if (cs.writingMode && cs.writingMode.indexOf("vertical") === 0) return true; // texto vertical: basta la caja
+    var w = Math.ceil(b.width) + 4, h = Math.ceil(b.height) + 4;
+    if (probe.width < w) probe.width = w;
+    if (probe.height < h) probe.height = h;
+    pctx.clearRect(0, 0, probe.width, probe.height);
+    pctx.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    var ch = node.data.charAt(off);
+    var asc = pctx.measureText(ch).fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.9;
+    pctx.fillStyle = "#000";
+    pctx.fillText(ch, 0, asc);
+    var px = Math.round(x - b.left), py = Math.round(y - b.top);
+    var d = pctx.getImageData(Math.max(0, px - 1), Math.max(0, py - 1), 3, 3).data;
+    for (var i = 3; i < d.length; i += 4) if (d[i] > 60) return true;
+    return false;
+  }
+
+  function sobreCafe(e) {
+    // 1) fondo cafe (cuadrados, etc.)
+    for (var el = e.target; el && el.nodeType === 1 && el !== document.documentElement; el = el.parentElement) {
+      var bg = getComputedStyle(el).backgroundColor;
+      if (bg === CAFE) return true;
+      if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") break; // otro fondo opaco: parar
+    }
+    // 2) letras cafe
+    var c = caret(e.clientX, e.clientY);
+    if (!c || !c.node || c.node.nodeType !== 3) return false;
+    return sobreLetra(c.node, c.off, e.clientX, e.clientY) ||
+           sobreLetra(c.node, c.off - 1, e.clientX, e.clientY);
+  }
+
   window.addEventListener("pointermove", function (e) {
     cur.style.transform = "translate(" + e.clientX + "px," + e.clientY + "px)";
     cur.classList.add("on");
     var link = e.target.closest && e.target.closest("a,button");
     cur.classList.toggle("big", !!link);
-    // sobre fondos oscuros (cuadrados cafe) el cursor pasa a celeste
-    cur.classList.toggle("light", !!(e.target.closest && e.target.closest(".cafe,[data-dark]")));
+    // siempre que este encima de algo cafe (fondo o letra), el cursor pasa a celeste
+    cur.classList.toggle("light", sobreCafe(e));
   });
   document.addEventListener("pointerleave", function () { cur.classList.remove("on"); });
   window.addEventListener("blur", function () { cur.classList.remove("on"); });
