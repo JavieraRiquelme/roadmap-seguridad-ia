@@ -59,7 +59,6 @@ fn shell(active: &str, body: Markup) -> Markup {
                         span class="credito" { "Rust · maud · p5.js · anime.js — Javiera Riquelme" }
                     }
                 }
-                script src="https://cdn.jsdelivr.net/npm/p5@1.11.2/lib/p5.min.js" {}
                 script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js" {}
                 script src="app.js" {}
                 script src="visual.js" {}
@@ -104,21 +103,18 @@ pub fn home() -> Markup {
     let body = html! {
         header class="hero" {
             div class="wrap" {
-                div class="hero-split" {
-                    div class="hero-left" {
-                        p class="eyebrow" { "De ratona a experta · 2026" }
-                        h1 class="title" { "Seguridad de" span class="l2" { "Sistemas de IA" } }
-                        p class="sub" {
-                            "Un panel de aprendizaje vivo: guía, ruta por fases y herramientas para avanzar
-                            en el cruce entre ciberseguridad, ingeniería de IA, redes y research."
-                        }
-                        div class="hero-actions" {
-                            a href="ruta.html" { span class="q" { "¿Por dónde empiezo?" } span class="go" { "→ Ver la ruta" } }
-                            a href="guia.html" { span class="q" { "Estudia los conceptos" } span class="go" { "→ Abrir la guía" } }
-                            a href="panel.html" { span class="q" { "Organiza tu semana" } span class="go" { "→ Ir al panel" } }
-                        }
+                div class="hero-left" {
+                    p class="eyebrow" { "De ratona a experta · 2026" }
+                    h1 class="title" { "Seguridad de" span class="l2" { "Sistemas de IA" } }
+                    p class="sub" {
+                        "Un panel de aprendizaje vivo: guía, ruta por fases y herramientas para avanzar
+                        en el cruce entre ciberseguridad, ingeniería de IA, redes y research."
                     }
-                    div id="specimen" class="specimen" aria-hidden="true" {}
+                    div class="hero-actions" {
+                        a href="ruta.html" { span class="q" { "¿Por dónde empiezo?" } span class="go" { "→ Ver la ruta" } }
+                        a href="guia.html" { span class="q" { "Estudia los conceptos" } span class="go" { "→ Abrir la guía" } }
+                        a href="panel.html" { span class="q" { "Organiza tu semana" } span class="go" { "→ Ir al panel" } }
+                    }
                 }
             }
         }

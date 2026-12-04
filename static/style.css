@@ -121,16 +121,6 @@ section{padding-block:58px}
 .hero-actions .go{font-weight:600;color:var(--ink)}
 .hero-actions a:hover .go{color:var(--tango)}
 
-/* espécimen generativo (p5.js): el lienzo vive aquí; grano encima y bordes
-   difuminados con una máscara radial, para que el gradiente funda con el crema */
-.specimen{position:relative;aspect-ratio:1/1;min-height:300px;max-width:100%;
-  -webkit-mask:radial-gradient(82% 82% at 50% 48%, #000 60%, transparent 100%);
-  mask:radial-gradient(82% 82% at 50% 48%, #000 60%, transparent 100%)}
-.specimen canvas{display:block;width:100%!important;height:100%!important}
-.specimen::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.32;mix-blend-mode:soft-light;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  background-size:120px 120px}
-
 /* diagrama line-art blanco (dentro de banda inky) */
 .diagram-wrap{width:100%}
 .diagram-wrap svg{display:block;width:100%;height:auto}
@@ -289,8 +279,6 @@ footer .credito{font-family:var(--display);font-style:italic;color:var(--inky)}
 
 :focus-visible{outline:2px solid var(--tango);outline-offset:2px;border-radius:4px}
 @media(max-width:780px){
-  .hero-split{grid-template-columns:1fr}
-  .specimen{order:-1;aspect-ratio:4/3;min-height:0}
   .tesis-grid{grid-template-columns:1fr}
 }
 @media(max-width:560px){
