@@ -186,6 +186,12 @@ pub fn pilar(slug: &str) -> Markup {
             v_bot: "base · sólido · investigación",
             sub: true,
         }))
+        @if let Some(n) = p.nota {
+            section.etica aria-labelledby="nota-t" {
+                h2.etiqueta id="nota-t" { "ANTES DE EMPEZAR" }
+                p.etica-txt { (n) }
+            }
+        }
         section.capas aria-label="Capas del pilar" {
             @for (i, c) in p.capas.iter().enumerate() {
                 article.capa.cafe[i % 2 == 0].celeste[i % 2 == 1] aria-labelledby={ "capa-" (c.codigo) } {
@@ -214,7 +220,7 @@ pub fn pilar(slug: &str) -> Markup {
                                     li {
                                         span.tipo { (r.tipo.etiqueta()) }
                                         @if let Some(u) = r.url {
-                                            a href=(u) target="_blank" rel="noopener" { (r.nombre) " ↗" }
+                                            a href=(u) target="_blank" rel="noopener" { (r.nombre) "\u{a0}↗" }
                                         } @else {
                                             span.nombre { (r.nombre) }
                                         }
@@ -233,4 +239,36 @@ pub fn pilar(slug: &str) -> Markup {
 /// "a -> b" se muestra como "a → b".
 fn flechas(t: &str) -> String {
     t.replace("->", "→")
+}
+
+/// Panel: por ahora solo la cabecera.
+pub fn panel() -> Markup {
+    shell("Panel", html! {
+        (hero(&Hero {
+            activo: "panel.html",
+            palabra: "Panel",
+            linea1: "Tu semana, tus metas",
+            linea2: "y cuánto llevas.",
+            v_top: "seguimiento",
+            v_bot: "practicar · escribir",
+            sub: true,
+        }))
+    })
+}
+
+/// Biblioteca: por ahora solo la cabecera.
+pub fn biblioteca() -> Markup {
+    let total: usize = content::pilares().iter().flat_map(|p| &p.capas).map(|c| c.recursos.len()).sum();
+    let v_top = format!("{total} recursos");
+    shell("Biblioteca", html! {
+        (hero(&Hero {
+            activo: "biblioteca.html",
+            palabra: "Biblioteca",
+            linea1: "Todo el material,",
+            linea2: "filtrable por pilar.",
+            v_top: &v_top,
+            v_bot: "libros · cursos · labs · papers",
+            sub: true,
+        }))
+    })
 }

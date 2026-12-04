@@ -1,5 +1,5 @@
 //! Generador estatico del hub de estudio. `cargo run` produce ./dist.
-//! Paso a paso: portada + cabecera de cada pilar.
+//! Paso a paso: portada, pilares, panel y biblioteca.
 
 mod content;
 mod render;
@@ -19,9 +19,11 @@ fn main() -> std::io::Result<()> {
     for p in &pilares {
         fs::write(out.join(render::archivo_pilar(p.slug)), render::pilar(p.slug).into_string())?;
     }
+    fs::write(out.join("panel.html"), render::panel().into_string())?;
+    fs::write(out.join("biblioteca.html"), render::biblioteca().into_string())?;
     fs::write(out.join("style.css"), include_str!("../static/style.css"))?;
     fs::write(out.join("app.js"), include_str!("../static/app.js"))?;
 
-    println!("✓ Sitio generado en ./dist (portada + {} pilares)", pilares.len());
+    println!("✓ Sitio generado en ./dist (portada + {} pilares + panel + biblioteca)", pilares.len());
     Ok(())
 }
