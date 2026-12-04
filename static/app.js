@@ -1,88 +1,84 @@
-/* Banner interactivo: parallax de bloques, rastro rosa a mano que sigue al mouse,
-   badge que gira hacia el puntero. Sin librerias. */
+/* Sombras de hojas que se mecen solas y se desplazan con el mouse; la pildora rosada
+   se acerca un poco al cursor. Sin librerias. */
 (function () {
   "use strict";
-  var banner = document.getElementById("banner");
-  if (!banner) return;
-  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var blks = [].slice.call(banner.querySelectorAll(".blk"));
-  var badge = document.getElementById("badge");
-  var cv = document.getElementById("trail");
-  var ctx = cv.getContext("2d");
-  var DPR = Math.min(window.devicePixelRatio || 1, 2);
-  var PINK = "#f39bd6";
+  var hero = document.getElementById("hero");
+  if (!hero) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  var tx = 0, ty = 0, cx = 0, cy = 0, moved = false, t0 = performance.now();
-  var ang = 0, tang = -40, pts = [];
+  var sh = [].slice.call(hero.querySelectorAll(".sh")).map(function (el, i) {
+    return { el: el, r: +el.dataset.r || 0, d: 0.4 + (i % 5) * 0.22, sp: 0.18 + (i % 4) * 0.07, ph: i * 1.37 };
+  });
+  var pill = document.getElementById("pill");
 
-  function size() {
-    var r = banner.getBoundingClientRect();
-    cv.width = Math.round(r.width * DPR);
-    cv.height = Math.round(r.height * DPR);
-  }
-  size();
-  window.addEventListener("resize", size);
-
-  function addPoint(x, y) {
-    var last = pts[pts.length - 1];
-    if (last && Math.hypot(x - last.x, y - last.y) < 5) return;
-    // pequeno temblor para que parezca trazo a mano
-    pts.push({ x: x + (Math.random() - 0.5) * 2, y: y + (Math.random() - 0.5) * 2, t: performance.now() });
-    if (pts.length > 220) pts.shift();
-  }
-
-  banner.addEventListener("pointermove", function (e) {
-    var r = banner.getBoundingClientRect();
-    var x = e.clientX - r.left, y = e.clientY - r.top;
-    tx = (x / r.width) * 2 - 1;
-    ty = (y / r.height) * 2 - 1;
-    moved = true;
-    if (!reduce) addPoint(x, y);
-    if (badge) {
-      var b = badge.getBoundingClientRect();
-      tang = Math.atan2(e.clientY - (b.top + b.height / 2), e.clientX - (b.left + b.width / 2)) * 180 / Math.PI;
+  var nx = 0, ny = 0, cx = 0, cy = 0, px = 0, py = 0, tpx = 0, tpy = 0;
+  hero.addEventListener("pointermove", function (e) {
+    var r = hero.getBoundingClientRect();
+    nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+    if (pill) {
+      var b = pill.getBoundingClientRect();
+      var dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
+      var dist = Math.hypot(dx, dy), pull = Math.max(0, 1 - dist / 420);
+      tpx = dx * 0.08 * pull; tpy = dy * 0.08 * pull;
     }
   });
-
-  function drawTrail(now) {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    var LIFE = 1600;
-    while (pts.length && now - pts[0].t > LIFE) pts.shift();
-    if (pts.length < 3) return;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = PINK;
-    for (var i = 1; i < pts.length - 1; i++) {
-      var a = pts[i - 1], b = pts[i], c = pts[i + 1];
-      var life = 1 - (now - b.t) / LIFE;
-      if (life <= 0) continue;
-      ctx.globalAlpha = Math.min(1, life * 1.4);
-      ctx.lineWidth = 7 * DPR * (0.35 + 0.65 * life);
-      ctx.beginPath();
-      ctx.moveTo((a.x + b.x) / 2 * DPR, (a.y + b.y) / 2 * DPR);
-      ctx.quadraticCurveTo(b.x * DPR, b.y * DPR, (b.x + c.x) / 2 * DPR, (b.y + c.y) / 2 * DPR);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
+  hero.addEventListener("pointerleave", function () { nx = ny = 0; tpx = tpy = 0; });
 
   function loop(now) {
-    if (!moved) { // deriva suave mientras nadie mueve el mouse
-      var s = (now - t0) / 1000;
-      tx = Math.sin(s * 0.35) * 0.5;
-      ty = Math.cos(s * 0.27) * 0.4;
+    var t = now / 1000;
+    cx += (nx - cx) * 0.04; cy += (ny - cy) * 0.04;
+    for (var i = 0; i < sh.length; i++) {
+      var s = sh[i];
+      var x = Math.sin(t * s.sp + s.ph) * 18 - cx * s.d * 55;
+      var y = Math.cos(t * s.sp * 0.8 + s.ph) * 12 - cy * s.d * 40;
+      var rot = s.r + Math.sin(t * s.sp * 0.6 + s.ph) * 6;
+      s.el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) rotate(" + rot.toFixed(1) + "deg)";
     }
-    cx += (tx - cx) * 0.06;
-    cy += (ty - cy) * 0.06;
-    for (var i = 0; i < blks.length; i++) {
-      var d = +blks[i].dataset.d || 0.5;
-      blks[i].style.transform = "translate3d(" + (cx * d * -42).toFixed(2) + "px," + (cy * d * -30).toFixed(2) + "px,0)";
-    }
-    var diff = ((tang - ang + 540) % 360) - 180;
-    ang += diff * 0.08;
-    if (badge) badge.style.transform = "rotate(" + ang.toFixed(1) + "deg)";
-    drawTrail(now);
+    px += (tpx - px) * 0.12; py += (tpy - py) * 0.12;
+    if (pill) pill.style.transform = "translate(" + px.toFixed(1) + "px," + py.toFixed(1) + "px) rotate(-11deg)";
     requestAnimationFrame(loop);
   }
-  if (!reduce) requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
+})();
+
+/* Cursor personalizado: estrella de puntas largas, quieta; crece sobre links. */
+(function () {
+  "use strict";
+  if (!window.matchMedia || !matchMedia("(pointer: fine)").matches) return;
+  var PLUM = "#351e28";
+
+  // aguja afilada desde el centro (50,50) hacia un angulo
+  function needle(deg, len, hw) {
+    var a = deg * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
+    var c = 50, pts = [
+      [c + px * hw, c + py * hw], [c + ux * len, c + uy * len],
+      [c - px * hw, c - py * hw], [c - ux * hw * 1.6, c - uy * hw * 1.6]
+    ];
+    return "M" + pts.map(function (p) { return p[0].toFixed(2) + " " + p[1].toFixed(2); }).join(" L") + "Z";
+  }
+  var solid = [[-92, 47], [-130, 38], [-55, 35], [118, 45], [72, 49]];
+  var grain = [[-116, 34], [180, 41], [-4, 38], [36, 37], [96, 42]];
+  var svg = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="gc" x="-20%" y="-20%" width="140%" height="140%">' +
+    '<feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" result="n"/>' +
+    '<feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.1" result="m"/>' +
+    '<feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs>' +
+    '<g filter="url(#gc)" fill="' + PLUM + '">' + grain.map(function (n) { return '<path d="' + needle(n[0], n[1], 4.6) + '"/>'; }).join("") + '</g>' +
+    '<g fill="' + PLUM + '">' + solid.map(function (n) { return '<path d="' + needle(n[0], n[1], 3.6) + '"/>'; }).join("") +
+    '</g></svg>';
+
+  var cur = document.createElement("div");
+  cur.className = "cur";
+  cur.innerHTML = svg;
+  document.body.appendChild(cur);
+
+  window.addEventListener("pointermove", function (e) {
+    cur.style.transform = "translate(" + e.clientX + "px," + e.clientY + "px)";
+    cur.classList.add("on");
+    var link = e.target.closest && e.target.closest("a,button");
+    cur.classList.toggle("big", !!link);
+  });
+  document.addEventListener("pointerleave", function () { cur.classList.remove("on"); });
+  window.addEventListener("blur", function () { cur.classList.remove("on"); });
+
 })();
