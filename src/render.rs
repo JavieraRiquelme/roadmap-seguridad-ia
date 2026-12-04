@@ -186,5 +186,51 @@ pub fn pilar(slug: &str) -> Markup {
             v_bot: "base · sólido · investigación",
             sub: true,
         }))
+        section.capas aria-label="Capas del pilar" {
+            @for (i, c) in p.capas.iter().enumerate() {
+                article.capa.cafe[i % 2 == 0].celeste[i % 2 == 1] aria-labelledby={ "capa-" (c.codigo) } {
+                    header.capa-head {
+                        span.capa-num { (c.codigo) }
+                        h2 id={ "capa-" (c.codigo) } { (c.nivel) }
+                        p.capa-obj { (c.objetivo) }
+                    }
+                    div.capa-cols {
+                        div.col {
+                            h3.rot { "REPASAR" }
+                            ol { @for r in &c.repasar { li { (flechas(r)) } } }
+                        }
+                        div.col {
+                            h3.rot { "PRACTICAR" }
+                            p { (c.practicar) }
+                        }
+                        div.col {
+                            h3.rot { "ESCRIBIR" }
+                            p { (c.escribir) }
+                        }
+                        div.col {
+                            h3.rot { "RECURSOS" }
+                            ul.recursos {
+                                @for r in &c.recursos {
+                                    li {
+                                        span.tipo { (r.tipo.etiqueta()) }
+                                        @if let Some(u) = r.url {
+                                            a href=(u) target="_blank" rel="noopener" { (r.nombre) " ↗" }
+                                        } @else {
+                                            span.nombre { (r.nombre) }
+                                        }
+                                        span.nota { (r.nota) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     })
+}
+
+/// "a -> b" se muestra como "a → b".
+fn flechas(t: &str) -> String {
+    t.replace("->", "→")
 }
