@@ -40,6 +40,7 @@
       refreshProgress();
     });
   });
+  if (tasks.length) save("tasksTotal", tasks.length); // para el medidor del panel
   refreshProgress();
 
   var resetBtn = document.getElementById("reset-btn");
@@ -128,18 +129,6 @@
   if (addEl) addEl.addEventListener("click", addGoal);
   if (textEl) textEl.addEventListener("keydown", function (e) { if (e.key === "Enter") addGoal(); });
   renderGoals();
-
-  /* ---------- 5. Resumen del panel (lee lo guardado por otras vistas) ---------- */
-  var sTasks = document.getElementById("s-tasks");
-  if (sTasks) {
-    var storedTasks = load("tasks", {});
-    var doneCount = Object.keys(storedTasks).filter(function (k) { return storedTasks[k]; }).length;
-    var pend = goals.filter(function (g) { return !g.done; }).length;
-    var daysWithPlan = Object.keys(planMap).filter(function (k) { return (planMap[k] || "").trim(); }).length;
-    sTasks.textContent = doneCount;
-    var sg = document.getElementById("s-goals"); if (sg) sg.textContent = pend;
-    var sd = document.getElementById("s-days"); if (sd) sd.textContent = daysWithPlan;
-  }
 
   /* ---------- 4. Filtro de recursos ---------- */
   var chips = [].slice.call(document.querySelectorAll(".chip"));

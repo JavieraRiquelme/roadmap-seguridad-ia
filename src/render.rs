@@ -98,6 +98,27 @@ const DIAGRAMA: &str = r##"
 </svg>
 "##;
 
+/// Medidor de arco con ticks (estilo "0.9" de Oncopath), line-art.
+/// Los ticks arrancan en gris; visual.js colorea los activos y anima el número.
+fn gauge_svg() -> Markup {
+    let (cx, cy, r1, r2) = (200.0_f64, 185.0_f64, 118.0_f64, 150.0_f64);
+    let n = 40;
+    let mut ticks = String::new();
+    for i in 0..=n {
+        let th = std::f64::consts::PI * (1.0 - (i as f64) / (n as f64));
+        let (c, s) = (th.cos(), th.sin());
+        ticks.push_str(&format!(
+            "<line class=\"tick\" x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\"/>",
+            cx + r1 * c, cy - r1 * s, cx + r2 * c, cy - r2 * s
+        ));
+    }
+    maud::PreEscaped(format!(
+        "<svg id=\"gauge\" viewBox=\"0 0 400 200\" aria-hidden=\"true\">{}\
+         <text id=\"g-num\" x=\"200\" y=\"168\" text-anchor=\"middle\">0%</text></svg>",
+        ticks
+    ))
+}
+
 // ============================= INICIO =============================
 pub fn home() -> Markup {
     let body = html! {
@@ -300,10 +321,27 @@ pub fn panel() -> Markup {
             div class="wrap" {
                 p class="eyebrow" { "Tu resumen" }
                 h2 class="title" { em { "Cómo" } " vas" }
-                div class="summary" {
-                    div class="stat" { div class="big" id="s-tasks" { "0" } div class="lbl" { "tareas completadas" } }
-                    div class="stat" { div class="big" id="s-goals" { "0" } div class="lbl" { "metas pendientes" } }
-                    div class="stat" { div class="big" id="s-days" { "0" } div class="lbl" { "días con plan" } }
+                div class="dash" {
+                    div class="gauge-card" {
+                        div class="gauge-head" {
+                            span { "Progreso de la ruta" }
+                            a class="iconbtn" href="ruta.html" aria-label="Ir a la ruta" { "↗" }
+                        }
+                        (gauge_svg())
+                        p class="gauge-sub" id="g-sub" { "Marca tareas en la Ruta para avanzar." }
+                    }
+                    div class="tiles" {
+                        div class="tile" {
+                            div class="left" { span class="tnum" id="s-tasks" { "0" } span class="tlbl" { "tareas completadas" } }
+                            a class="iconbtn" href="ruta.html" aria-label="Ir a la ruta" { "↗" }
+                        }
+                        div class="tile" {
+                            div class="left" { span class="tnum" id="s-goals" { "0" } span class="tlbl" { "metas pendientes" } }
+                        }
+                        div class="tile" {
+                            div class="left" { span class="tnum" id="s-days" { "0" } span class="tlbl" { "días con plan" } }
+                        }
+                    }
                 }
             }
         }

@@ -208,10 +208,26 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--inky
 .phase.done-all{border-color:rgba(210,221,54,.9);box-shadow:0 0 0 3px rgba(210,221,54,.3)}
 
 /* ======================= panel interactivo ======================= */
-.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:26px}
-.stat{padding:22px;border-radius:20px;background:var(--white);border:1px solid var(--line)}
-.stat .big{font-family:var(--display);font-style:italic;font-size:48px;color:var(--inky);line-height:1}
-.stat .lbl{font-size:13px;color:var(--ink-soft);margin-top:8px}
+.dash{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-top:26px}
+.gauge-card{background:linear-gradient(165deg,#dbe6fb 0%,#eef0ea 46%,#f8e7d4 100%);
+  border:1px solid var(--line);border-radius:22px;padding:22px 24px;display:flex;flex-direction:column;gap:4px}
+.gauge-head{display:flex;justify-content:space-between;align-items:center}
+.gauge-head span{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--inky)}
+.iconbtn{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.72);display:grid;place-items:center;
+  text-decoration:none;color:var(--ink);font-size:15px;flex:none;border:1px solid rgba(255,255,255,.6)}
+.iconbtn:hover{background:#fff;color:var(--inky)}
+#gauge{display:block;width:100%;max-width:340px;height:auto;margin:8px auto 0}
+#gauge .tick{stroke:#c7c2d4;stroke-width:3.4;stroke-linecap:round;transition:stroke .18s}
+#gauge .tick.on{stroke:var(--inky)}
+#g-num{font-family:var(--sans);font-weight:700;font-size:58px;fill:var(--ink)}
+.gauge-sub{text-align:center;color:var(--ink-soft);font-size:13px;margin:4px 0 0}
+.gauge-sub b{color:var(--inky)}
+.tiles{display:grid;grid-template-columns:1fr;gap:12px}
+.tile{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:18px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tile .left{display:flex;flex-direction:column;min-width:0}
+.tile .tnum{font-family:var(--sans);font-weight:700;font-size:38px;color:var(--inky);line-height:1;font-variant-numeric:tabular-nums}
+.tile .tlbl{font-size:13px;color:var(--ink-soft);margin-top:4px}
 
 .planner{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:24px}
 .day{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:15px}
@@ -280,6 +296,7 @@ footer .credito{font-family:var(--display);font-style:italic;color:var(--inky)}
 :focus-visible{outline:2px solid var(--tango);outline-offset:2px;border-radius:4px}
 @media(max-width:780px){
   .tesis-grid{grid-template-columns:1fr}
+  .dash{grid-template-columns:1fr}
 }
 @media(max-width:560px){
   .hide{display:none}
