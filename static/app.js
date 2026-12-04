@@ -6,7 +6,7 @@
   if (!hero) return;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  var sh = [].slice.call(hero.querySelectorAll(".sh")).map(function (el, i) {
+  var sh = [].slice.call(document.querySelectorAll(".sh")).map(function (el, i) {
     return { el: el, r: +el.dataset.r || 0, d: 0.4 + (i % 5) * 0.22, sp: 0.18 + (i % 4) * 0.07, ph: i * 1.37 };
   });
   var pill = document.getElementById("pill");
