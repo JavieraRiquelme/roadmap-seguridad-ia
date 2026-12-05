@@ -584,6 +584,96 @@ window.addEventListener("DOMContentLoaded", function () {
     ];
   };
 
+  VIS.tuberia = function () {
+    function fila(xs, cls) {
+      return '<div class="pares">' + xs.map(function (x, i) {
+        var c = cls ? cls(i, x) : "";
+        return '<span class="par tok ' + c + '">' + x + "</span>";
+      }).join("") + "</div>";
+    }
+    var crudo = "Los Ministros NO aprobaron la ley Anti-Fraude en 2024.";
+    var toks = ["Los", "Ministros", "NO", "aprobaron", "la", "ley", "Anti-Fraude", "en", "2024"];
+    var norm = ["los", "ministros", "no", "aprobaron", "la", "ley", "antifraude", "en", "2024"];
+    var stop = { los: 1, la: 1, en: 1 };
+    var sinStop = norm.filter(function (t) { return !stop[t]; });
+    var stems = ["ministr", "no", "aprob", "ley", "antifraud", "2024"];
+    return [
+      { html: '<p class="crudo">' + crudo + "</p>", txt: "El texto llega como una secuencia de caracteres, con mayúsculas, guiones y puntuación." },
+      { html: fila(toks), txt: "<strong>1. Tokenizar:</strong> cortar en unidades y descartar la puntuación suelta (el punto final). Quedan " + toks.length + " tokens." },
+      { html: fila(norm, function (i) { return norm[i] !== toks[i] ? "hl" : ""; }), txt: "<strong>2. Normalizar:</strong> minúsculas y sin guion. <em>Anti-Fraude</em> y <em>antifraude</em> ahora son el mismo término." },
+      { html: fila(norm, function (i, t) { return stop[t] ? "fuera" : ""; }), txt: "<strong>3. Stop words (opcional):</strong> <em>los, la, en</em> son muy frecuentes y aportan poco. Ojo: <em>no</em> también es frecuente, pero borrarla invierte el sentido." },
+      { html: fila(sinStop.map(function (t, i) { return t + " → " + stems[i]; }), function (i) { return sinStop[i] !== stems[i] ? "hl" : ""; }), txt: "<strong>4. Stemming (opcional):</strong> un stemmer para español corta sufijos: <em>ministros</em> → <code>ministr</code>, <em>aprobaron</em> → <code>aprob</code>." },
+      { html: fila(stems, function () { return "uno"; }), txt: "Estos son los <strong>términos</strong> que van al índice. La consulta <em>ministro aprueba</em> pasará por la misma tubería y llegará a <code>ministr aprueb</code>… que no calza con <code>aprob</code>: el stemming no es perfecto." },
+    ];
+  };
+
+  VIS.porter = function () {
+    var ws = [["caresses", "sses", "ss"], ["ponies", "ies", "i"], ["ties", "ies", "i"], ["caress", "ss", "ss"], ["cats", "s", ""]];
+    function tabla(n) {
+      return '<div class="porter">' + ws.map(function (w, i) {
+        var raiz = w[0].slice(0, w[0].length - w[1].length);
+        var on = i < n, act = i === n - 1;
+        return '<div class="pt-f' + (act ? " act" : "") + (on ? "" : " pend") + '"><span>' + raiz + "<u>" + w[1] + "</u></span><i>" + (on ? w[1].toUpperCase() + " → " + (w[2] ? w[2].toUpperCase() : "∅") : "") + "</i><b>" + (on ? raiz + w[2] : "") + "</b></div>";
+      }).join("") + "</div>";
+    }
+    var expl = [
+      "Cinco palabras. Para cada una buscamos la regla del paso 1a cuyo sufijo calce y sea el más largo.",
+      "<em>caresses</em> termina en <em>sses</em>, <em>ses</em> y <em>s</em>. Gana la más larga: SSES → SS. Resultado <code>caress</code>.",
+      "<em>ponies</em>: calzan IES y S; gana IES → I. Resultado <code>poni</code> (no es una palabra, y no importa: solo tiene que ser consistente).",
+      "<em>ties</em>: igual, IES → I. Resultado <code>ti</code>.",
+      "<em>caress</em>: calzan SS y S. Gana SS → SS, que no cambia nada. Esa regla existe justamente para que S no le corte la última s.",
+      "<em>cats</em>: solo calza S → ∅. Resultado <code>cat</code>.",
+    ];
+    var out = [];
+    for (var n = 0; n <= ws.length; n++) out.push({ html: tabla(n), txt: expl[n] });
+    return out;
+  };
+
+  VIS.permuterm = function () {
+    var t = "hello$", rots = [];
+    for (var i = 0; i < t.length; i++) rots.push(t.slice(i) + t.slice(0, i));
+    function lista(n, hl) {
+      return '<div class="pares">' + rots.slice(0, n).map(function (r, i) {
+        return '<span class="par tok' + (hl === i ? " hl" : "") + '">' + r + " → hello</span>";
+      }).join("") + "</div>";
+    }
+    return [
+      { html: '<p class="crudo">hello → hello$</p>', txt: "Agregamos <code>$</code> al final del término para marcar dónde termina." },
+      { html: lista(3), txt: "Rotamos: cada rotación mueve la primera letra al final. Cada una se guarda en el árbol apuntando a <em>hello</em>." },
+      { html: lista(6), txt: "Son 6 rotaciones (largo + 1). Este es el costo del índice permuterm: cada término aparece muchas veces." },
+      { html: '<p class="crudo">consulta: hel*o  →  hel*o$  →  o$hel*</p>' + lista(6), txt: "Consulta <em>hel*o</em>: le agregamos <code>$</code> y la rotamos hasta que el <code>*</code> quede al final: <code>o$hel*</code>." },
+      { html: '<p class="crudo">prefijo o$hel</p>' + lista(6, 4), txt: "Ahora es una búsqueda de prefijo en el árbol: <code>o$hell</code> empieza con <code>o$hel</code>, y apunta a <strong>hello</strong>." },
+    ];
+  };
+
+  VIS.edicion = function () {
+    var a = "fast", b = "cats", D = [];
+    for (var i = 0; i <= a.length; i++) { D.push([]); for (var j = 0; j <= b.length; j++) D[i].push(i === 0 ? j : j === 0 ? i : 0); }
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] !== b[j - 1] ? 1 : 0));
+    function tabla(filas, foco) {
+      var h = '<table class="vm ed"><thead><tr><th></th><th>ε</th>' + b.split("").map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
+      for (var i = 0; i <= a.length; i++) {
+        h += "<tr><th>" + (i ? a[i - 1] : "ε") + "</th>";
+        for (var j = 0; j <= b.length; j++) {
+          var vis = i === 0 || j === 0 || i <= filas;
+          var cls = (foco && foco[0] === i && foco[1] === j) ? "b1 foco" : (foco && ((foco[0] - 1 === i && foco[1] === j) || (foco[0] === i && foco[1] - 1 === j) || (foco[0] - 1 === i && foco[1] - 1 === j)) ? "vec" : "");
+          if (i === a.length && j === b.length && filas >= a.length && !foco) cls = "res1";
+          h += '<td class="' + cls + '">' + (vis ? D[i][j] : "") + "</td>";
+        }
+        h += "</tr>";
+      }
+      return h + "</tbody></table>";
+    }
+    var out = [{ html: tabla(0), txt: "Primera fila y primera columna: transformar en (o desde) la cadena vacía ε cuesta tantas operaciones como letras. D[i][0] = i, D[0][j] = j." }];
+    for (i = 1; i <= a.length; i++) {
+      var j2 = b.length, c = a[i - 1] === b[j2 - 1];
+      out.push({ html: tabla(i, [i, j2]), txt: "Fila <strong>" + a[i - 1] + "</strong>: cada celda es el mínimo entre arriba + 1, izquierda + 1 y diagonal + (0 si las letras son iguales, 1 si no). Por ejemplo D[" + i + "][" + j2 + "] = min(" + (D[i - 1][j2] + 1) + ", " + (D[i][j2 - 1] + 1) + ", " + D[i - 1][j2 - 1] + " + " + (c ? 0 : 1) + ") = " + D[i][j2] + "." });
+    }
+    out.push({ html: tabla(a.length), txt: "La esquina inferior derecha es la respuesta: la distancia entre <em>fast</em> y <em>cats</em> es <strong>" + D[a.length][b.length] + "</strong>." });
+    return out;
+  };
+
   [].forEach.call(document.querySelectorAll(".visual[data-visual]"), function (fig) {
     var gen = VIS[fig.dataset.visual];
     if (!gen) return;

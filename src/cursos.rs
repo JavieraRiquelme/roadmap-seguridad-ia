@@ -86,7 +86,7 @@ pub fn lecciones(pilar: &str, capa: &str) -> Vec<Leccion> {
     match (pilar, capa) {
         ("busqueda", "01") => vec![
             booleano_indice(),
-            Leccion::pendiente("procesamiento-texto", "Procesamiento de texto y vocabulario", "IIR cap. 2–3"),
+            procesamiento_texto(),
             Leccion::pendiente("construccion-compresion", "Construcción y compresión de índices", "IIR cap. 4–5"),
             Leccion::pendiente("modelo-vectorial", "Modelo vectorial y TF-IDF", "IIR cap. 6–7"),
             Leccion::pendiente("bm25", "Modelo probabilístico y BM25", "IIR cap. 11; Robertson y Zaragoza (2009)"),
@@ -644,6 +644,505 @@ print("Todas las pruebas pasaron.")"##,
             Referencia { cita: "Zobel, J. y Moffat, A. (2006). Inverted files for text search engines. <em>ACM Computing Surveys</em>, 38(2).", url: Some("https://doi.org/10.1145/1132956.1132959") },
             Referencia { cita: "Büttcher, S., Clarke, C. L. A. y Cormack, G. V. (2010). <em>Information Retrieval: Implementing and Evaluating Search Engines</em>. MIT Press. Cap. 2.", url: None },
             Referencia { cita: "Stanford CS276: Information Retrieval and Web Search. Clases 1 y 2.", url: Some("https://web.stanford.edu/class/cs276/") },
+        ],
+    }
+}
+
+// ============================================================ 1.2
+fn procesamiento_texto() -> Leccion {
+    Leccion {
+        slug: "procesamiento-texto",
+        titulo: "Procesamiento de texto y vocabulario",
+        bajada: "Cómo pasar de texto crudo a términos, y cómo buscar cuando la consulta no calza exacto.",
+        fuente: "IIR cap. 2.1–2.2 y 3",
+        horas: "5 a 7 horas",
+        prerrequisitos: &[
+            "Lección 1.1: índice invertido y listas de postings.",
+            "Expresiones regulares básicas.",
+            "Programación dinámica (para la distancia de edición).",
+        ],
+        objetivos: &[
+            "Distinguir token, tipo y término, y describir la tubería de preprocesamiento.",
+            "Identificar los problemas de la tokenización y escribir un tokenizador con expresiones regulares.",
+            "Aplicar normalización, stop words, stemming y lematización, y explicar su efecto en precision y recall.",
+            "Resolver consultas con comodines con índices permuterm y de k-gramas.",
+            "Calcular la distancia de edición con programación dinámica y usarla para corregir ortografía.",
+            "Generar candidatos de corrección con k-gramas, Jaccard y Soundex.",
+        ],
+        secciones: &[
+            // ---------------------------------------------------------------- 1
+            Seccion {
+                titulo: "Del documento al término",
+                pasos: &[
+                    Paso {
+                        titulo: "La tubería de preprocesamiento",
+                        bloques: &[
+                            Bloque::P("En la lección 1.1 dimos por hecho que sabíamos cuáles eran los términos de cada documento. Esta lección abre esa caja: ¿cómo se pasa de una secuencia de caracteres a la lista de términos que va al índice?"),
+                            Bloque::P("La respuesta es una <strong>tubería</strong> de pasos, cada uno con decisiones de diseño. Mira cómo cambia una oración al pasar por ella:"),
+                            Bloque::Visual("tuberia", "De texto crudo a términos"),
+                            Bloque::Clave("La misma tubería se aplica a los documentos <strong>y</strong> a las consultas. Si no, \"Ministros\" en la consulta nunca encontraría \"ministr\" en el índice."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Unidad de documento y codificación",
+                        bloques: &[
+                            Bloque::P("Antes de tokenizar hay dos decisiones que se suelen pasar por alto."),
+                            Bloque::P("<strong>La codificación.</strong> Los bytes del archivo deben convertirse en caracteres: UTF-8, Latin-1, etc. Además el formato puede ser HTML, PDF o Word, y hay que extraer el texto y descartar el marcado. Un error aquí corrompe todo lo que sigue (\"canciÃ³n\" en vez de \"canción\")."),
+                            Bloque::P("<strong>La unidad de documento.</strong> ¿Indexamos un libro entero, cada capítulo o cada párrafo? Un correo con adjuntos, ¿es un documento o varios?"),
+                            Bloque::Tabla(&["unidad", "ventaja", "riesgo"], &[
+                                &["grande (libro)", "pocas unidades, contexto completo", "una consulta \"chinese toys\" calza con un libro que dice <em>chinese</em> en la página 1 y <em>toys</em> en la 300: baja la <strong>precision</strong>"],
+                                &["chica (oración)", "las coincidencias son muy específicas", "la información relevante queda repartida en varias unidades: baja el <strong>recall</strong>"],
+                            ]),
+                            Bloque::Nota("Esta tensión vuelve con fuerza en RAG (lección 2.5), donde elegir el tamaño de los <em>chunks</em> es una de las decisiones más importantes."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Token, tipo y término",
+                        bloques: &[
+                            Bloque::Def("Token", "Una instancia de una secuencia de caracteres en un documento, agrupada como unidad semántica útil. Cada aparición cuenta."),
+                            Bloque::Def("Tipo", "La clase de todos los tokens con la misma secuencia de caracteres. Es la versión \"sin repetidos\"."),
+                            Bloque::Def("Término", "Un tipo, posiblemente normalizado, que se incluye en el diccionario del índice."),
+                            Bloque::Ejemplo("<em>to sleep perchance to dream</em> (IIR, sección 2.2)", &[
+                                "Tokens: <em>to, sleep, perchance, to, dream</em> → 5.",
+                                "Tipos: <em>to</em> aparece dos veces → 4.",
+                                "Términos: si <em>to</em> es una stop word y se descarta → 3.",
+                            ]),
+                            Bloque::Py(r##"texto = "to sleep perchance to dream"
+stop = {"to"}
+
+tokens = texto.split()
+tipos = set(tokens)
+terminos = tipos - stop
+
+print(len(tokens), "tokens:", tokens)
+print(len(tipos), "tipos:", sorted(tipos))
+print(len(terminos), "terminos:", sorted(terminos))"##),
+                        ],
+                    },
+                ],
+            },
+            // ---------------------------------------------------------------- 2
+            Seccion {
+                titulo: "Tokenización",
+                pasos: &[
+                    Paso {
+                        titulo: "Separar por espacios no basta",
+                        bloques: &[
+                            Bloque::P("La idea obvia es cortar en los espacios y botar la puntuación. Funciona para \"Friends, Romans, Countrymen, lend me your ears\", pero falla en muchos casos reales. Para cada uno hay que decidir:"),
+                            Bloque::Tabla(&["texto", "opciones", "problema"], &[
+                                &["O'Neill", "<code>o'neill</code>, <code>oneill</code>, <code>o</code> + <code>neill</code>", "la consulta debe tokenizarse igual"],
+                                &["aren't", "<code>aren't</code>, <code>arent</code>, <code>are</code> + <code>n't</code>", "¿se busca por <em>are</em>?"],
+                                &["Hewlett-Packard", "una palabra o dos", "<em>co-education</em> sí es una; <em>San Francisco-Los Angeles</em> no"],
+                                &["San Francisco", "dos tokens", "separado por espacio, pero es un solo nombre"],
+                                &["3/20/91, 192.168.0.1, C++", "mantener como unidad", "la puntuación es parte del token"],
+                            ]),
+                            Bloque::P("No existe una respuesta correcta universal: depende del idioma, del dominio (un buscador de código necesita <code>C++</code> y <code>C#</code>) y de lo que la gente escribe en sus consultas."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "La regla de oro: consistencia",
+                        bloques: &[
+                            Bloque::P("Sea cual sea la decisión, debe ser la misma al indexar y al consultar. Si el índice guarda <code>hewlett-packard</code> como un token y la consulta se corta en <code>hewlett</code> y <code>packard</code>, la búsqueda falla aunque el documento esté ahí."),
+                            Bloque::P("Una técnica común para los guiones es <strong>indexar varias formas</strong>: guardar <code>hewlett-packard</code>, <code>hewlettpackard</code> y también <code>hewlett</code> y <code>packard</code> como frase. Así cualquier forma de la consulta encuentra el documento."),
+                            Bloque::Clave("El tokenizador es parte del contrato entre índice y consulta. Cambiarlo obliga a reindexar."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Idiomas sin espacios y palabras compuestas",
+                        bloques: &[
+                            Bloque::P("En chino y japonés no hay espacios entre palabras. Hay dos enfoques: <strong>segmentar</strong> el texto con un diccionario o un modelo estadístico, o renunciar a las palabras e indexar <strong>k-gramas de caracteres</strong> (secuencias cortas de caracteres consecutivos)."),
+                            Bloque::P("En alemán, holandés o sueco las palabras compuestas se escriben juntas: <em>Computerlinguistik</em> (lingüística computacional) o <em>Lebensversicherungsgesellschaftsangestellter</em> (empleado de una compañía de seguros de vida). Para que la consulta <em>Versicherung</em> encuentre esos documentos se usa un <strong>separador de compuestos</strong> (<em>compound splitter</em>)."),
+                            Bloque::Nota("El español es relativamente amable con la tokenización, pero tiene otros desafíos: tildes, eñes y una morfología verbal rica (amo, amas, amamos, amaríamos…), que veremos en stemming."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Práctica: un tokenizador con expresiones regulares",
+                        bloques: &[
+                            Bloque::Reto(
+                                "Escribe <code>tokenizar(texto)</code>: pasa a minúsculas y devuelve las secuencias de letras y dígitos (incluidas tildes y ñ). Una palabra puede tener <code>-</code>, <code>'</code> o <code>.</code> <strong>en el medio</strong> (<em>hewlett-packard's</em>, <em>192.168.0.1</em>), pero no al principio ni al final. Pista: <code>re.findall</code> con un grupo <code>(?:...)*</code>.",
+                                r##"import re
+
+def tokenizar(texto):
+    # tu codigo aqui
+    return texto.lower().split()"##,
+                                r##"casos = [
+    ("Hewlett-Packard's new server, v2.0!", ["hewlett-packard's", "new", "server", "v2.0"]),
+    ("O'Neill vive en San Francisco.", ["o'neill", "vive", "en", "san", "francisco"]),
+    ("IP 192.168.0.1 y precio 3.5", ["ip", "192.168.0.1", "y", "precio", "3.5"]),
+    ("¿Qué pasó, Peña?", ["qué", "pasó", "peña"]),
+    ("--hola--", ["hola"]),
+]
+for texto, esperado in casos:
+    r = tokenizar(texto)
+    assert r == esperado, f"tokenizar({texto!r}) devolvio {r}; se esperaba {esperado}"
+    print("✓", repr(texto), "→", r)
+print("Todas las pruebas pasaron.")"##,
+                                r##"import re
+
+PALABRA = r"[a-z0-9áéíóúüñ]+(?:[-'.][a-z0-9áéíóúüñ]+)*"
+
+def tokenizar(texto):
+    return re.findall(PALABRA, texto.lower())"##,
+                            ),
+                        ],
+                    },
+                ],
+            },
+            // ---------------------------------------------------------------- 3
+            Seccion {
+                titulo: "Normalización",
+                pasos: &[
+                    Paso {
+                        titulo: "Clases de equivalencia",
+                        bloques: &[
+                            Bloque::P("Un usuario que busca <em>USA</em> quiere también los documentos que dicen <em>U.S.A.</em> La <strong>normalización</strong> hace que secuencias de caracteres superficialmente distintas cuenten como el mismo término."),
+                            Bloque::Def("Clase de equivalencia", "Conjunto de tokens que se mapean a un mismo término, normalmente con reglas implícitas como borrar puntos o guiones: <em>U.S.A.</em> y <em>USA</em> → <code>usa</code>; <em>anti-discriminatory</em> y <em>antidiscriminatory</em> → <code>antidiscriminatory</code>."),
+                            Bloque::P("La ventaja de las reglas que borran caracteres es que no hace falta listar las equivalencias: se aplican igual a documentos y consultas y las clases se forman solas."),
+                            Bloque::Clave("Normalizar aumenta el <strong>recall</strong> (encontramos más variantes), pero cada regla puede juntar cosas que no son iguales y bajar la <strong>precision</strong>."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Mayúsculas y tildes",
+                        bloques: &[
+                            Bloque::P("<strong>Pasar todo a minúsculas</strong> (<em>case folding</em>) es la normalización más común, porque la gente rara vez usa mayúsculas al consultar. Pero tiene costos: <em>C.A.T.</em> (una empresa) se vuelve <em>cat</em>, y <em>Bush</em> o <em>Black</em> como apellidos se confunden con palabras comunes."),
+                            Bloque::P("Una alternativa es el <strong>truecasing</strong>: un modelo decide cuándo una mayúscula es significativa (un nombre propio) y cuándo es solo inicio de oración."),
+                            Bloque::P("<strong>Quitar tildes</strong> tiene el mismo dilema, y en español es especialmente visible. La gente suele escribir consultas sin tildes, pero hay pares donde la tilde cambia el significado:"),
+                            Bloque::Tabla(&["con tilde", "sin tilde", "¿colisión?"], &[
+                                &["peña (roca)", "pena (tristeza)", "sí: la ñ es otra letra"],
+                                &["papá", "papa", "sí"],
+                                &["canción", "cancion", "no: misma palabra mal escrita"],
+                            ]),
+                            Bloque::Py(r##"import unicodedata
+
+def sin_tildes(s):
+    # NFD separa "ñ" en "n" + tilde combinada; luego botamos las marcas (categoria Mn)
+    return "".join(c for c in unicodedata.normalize("NFD", s)
+                   if unicodedata.category(c) != "Mn")
+
+for w in ["Canción", "PEÑA", "pena", "Papá", "papa"]:
+    print(f"{w:8} → {sin_tildes(w.lower())}")"##),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Expansión asimétrica",
+                        bloques: &[
+                            Bloque::P("Las clases de equivalencia son simétricas: si A equivale a B, B equivale a A. A veces queremos algo más fino. La <strong>expansión asimétrica</strong> define, para cada forma de la consulta, qué formas busca en el índice (IIR, sección 2.2.3):"),
+                            Bloque::Tabla(&["si la consulta dice", "busca"], &[
+                                &["window", "window, windows"],
+                                &["windows", "Windows, windows, window"],
+                                &["Windows", "Windows"],
+                            ]),
+                            Bloque::P("Quien escribe <em>Windows</em> con mayúscula probablemente se refiere al sistema operativo; quien escribe <em>window</em> probablemente no. Es más expresivo, pero menos eficiente: la consulta se convierte en un OR de varias listas de postings."),
+                        ],
+                    },
+                ],
+            },
+            // ---------------------------------------------------------------- 4
+            Seccion {
+                titulo: "Stop words",
+                pasos: &[
+                    Paso {
+                        titulo: "Qué son y cómo se eligen",
+                        bloques: &[
+                            Bloque::Def("Stop words", "Palabras extremadamente frecuentes y con poco valor para distinguir documentos, que se excluyen del vocabulario: <em>the, a, of, to</em>; en español <em>de, la, que, el, en</em>."),
+                            Bloque::P("La forma estándar de elegirlas es ordenar los términos por <strong>frecuencia en la colección</strong> (cuántas veces aparecen en total) y tomar los primeros, revisándolos a mano según su contenido semántico. Pruébalo con un texto corto:"),
+                            Bloque::Py(r##"from collections import Counter
+
+texto = """la recuperacion de informacion consiste en encontrar documentos
+que satisfacen una necesidad de informacion dentro de una coleccion grande.
+la coleccion se indexa una vez y la consulta se responde con el indice
+de la coleccion y no recorriendo cada uno de los documentos"""
+
+frec = Counter(texto.split())
+for palabra, n in frec.most_common(10):
+    print(f"{n:3}  {palabra}")"##),
+                            Bloque::P("Las más frecuentes son casi todas palabras funcionales. Pero fíjate que <em>coleccion</em> e <em>informacion</em> también aparecen arriba: en un texto sobre IR son frecuentes y sí importan. Por eso las listas se revisan a mano."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Por qué los buscadores modernos ya no las eliminan",
+                        bloques: &[
+                            Bloque::P("Eliminar stop words ahorra espacio, pero rompe consultas reales:"),
+                            Bloque::Lista(&[
+                                "Frases: <em>\"to be or not to be\"</em> está compuesta solo de stop words.",
+                                "Relaciones: <em>flights to London</em> no es lo mismo que <em>flights from London</em>.",
+                                "Nombres: <em>The Who</em>, <em>Let It Be</em>, <em>President of the United States</em>.",
+                            ]),
+                            Bloque::P("La tendencia histórica fue de listas grandes (200 a 300 palabras) a listas muy chicas (7 a 12) y, en los buscadores web, a ninguna. Dos técnicas lo hicieron posible: la <strong>compresión</strong> hace barato guardar las listas largas (lección 1.3), y la <strong>ponderación</strong> de términos hace que las palabras comunes pesen poco en el ranking (lecciones 1.4 y 1.5)."),
+                            Bloque::Clave("Hoy las stop words se tratan con pesos bajos, no eliminándolas. El modelo, no una lista, decide cuánto importan."),
+                        ],
+                    },
+                ],
+            },
+            // ---------------------------------------------------------------- 5
+            Seccion {
+                titulo: "Stemming y lematización",
+                pasos: &[
+                    Paso {
+                        titulo: "Un mismo objetivo, dos métodos",
+                        bloques: &[
+                            Bloque::P("Los documentos usan distintas formas de una palabra (<em>organize, organizes, organizing</em>) y la consulta puede usar cualquiera. Queremos reducir esas formas a una base común."),
+                            Bloque::Def("Stemming", "Proceso heurístico que corta los finales de las palabras con reglas, esperando llegar a la raíz. Rápido y sin diccionario, pero burdo: <em>operational</em> → <code>oper</code>."),
+                            Bloque::Def("Lematización", "Usa un vocabulario y análisis morfológico para obtener la forma de diccionario, el <strong>lema</strong>: <em>am, are, is</em> → <code>be</code>; <em>saw</em> → <code>see</code> o <code>saw</code> según sea verbo o sustantivo."),
+                            Bloque::Tabla(&["palabra", "stemming (Porter)", "lematización"], &[
+                                &["cars", "car", "car"],
+                                &["ponies", "poni", "pony"],
+                                &["better", "better", "good"],
+                                &["are", "ar", "be"],
+                            ]),
+                        ],
+                    },
+                    Paso {
+                        titulo: "El algoritmo de Porter",
+                        bloques: &[
+                            Bloque::P("El stemmer más usado para inglés es el de Porter (1980). Aplica cinco fases de reglas en orden; en cada fase, dentro de un grupo de reglas, se usa la que calza con el <strong>sufijo más largo</strong>. La primera fase (paso 1a) trata los plurales:"),
+                            Bloque::Tabla(&["regla", "ejemplo"], &[
+                                &["SSES → SS", "caresses → caress"],
+                                &["IES → I", "ponies → poni"],
+                                &["SS → SS", "caress → caress"],
+                                &["S → (nada)", "cats → cat"],
+                            ]),
+                            Bloque::Visual("porter", "Paso 1a de Porter, palabra por palabra"),
+                            Bloque::P("Las fases siguientes usan una medida \\(m\\) del largo de la raíz para no cortar demasiado. Por ejemplo, la regla \\((m > 1)\\ \\text{EMENT} \\to \\varnothing\\) convierte <em>replacement</em> en <code>replac</code>, pero deja <em>cement</em> intacto, porque la raíz <em>c</em> es muy corta."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Práctica: implementa el paso 1a",
+                        bloques: &[
+                            Bloque::Reto(
+                                "Implementa <code>paso_1a(palabra)</code> con las cuatro reglas de la tabla. Recuerda: se aplica <strong>solo una</strong> regla, la del sufijo más largo que calce.",
+                                r##"def paso_1a(palabra):
+    # reglas: sses -> ss, ies -> i, ss -> ss, s -> ""
+    return palabra"##,
+                                r##"casos = {"caresses": "caress", "ponies": "poni", "ties": "ti",
+         "caress": "caress", "cats": "cat", "cat": "cat", "glasses": "glass"}
+for w, esperado in casos.items():
+    r = paso_1a(w)
+    assert r == esperado, f"paso_1a({w!r}) devolvio {r!r}; se esperaba {esperado!r}"
+    print("✓", w, "→", r)
+print("Todas las pruebas pasaron.")"##,
+                                r##"def paso_1a(palabra):
+    reglas = [("sses", "ss"), ("ies", "i"), ("ss", "ss"), ("s", "")]
+    for sufijo, reemplazo in reglas:          # ordenadas de mas largo a mas corto
+        if palabra.endswith(sufijo):
+            return palabra[: -len(sufijo)] + reemplazo
+    return palabra"##,
+                            ),
+                        ],
+                    },
+                    Paso {
+                        titulo: "¿Realmente ayuda?",
+                        bloques: &[
+                            Bloque::P("Stemming aumenta el <strong>recall</strong>: la consulta <em>organizing</em> encuentra documentos que dicen <em>organization</em>. Pero puede dañar la <strong>precision</strong> al juntar palabras de significado distinto. El ejemplo clásico de Porter:"),
+                            Bloque::Ejemplo("Todo se vuelve <em>oper</em>", &[
+                                "<em>operate, operating, operates, operation, operative, operatives, operational</em> → <code>oper</code>.",
+                                "La consulta <em>operational research</em> encuentra documentos sobre <em>operating system</em> y <em>operative dentistry</em>.",
+                            ]),
+                            Bloque::P("En inglés el efecto neto suele ser pequeño. En idiomas con morfología rica, como el español, el finés o el alemán, ayuda bastante más. Para español se usa el stemmer de <strong>Snowball</strong>, del mismo Porter, que trata terminaciones como <em>-aron, -amos, -mente, -ción</em>."),
+                            Bloque::Clave("Stemming cambia precision por recall. Mídelo en tu colección (lección 1.6) antes de decidir."),
+                        ],
+                    },
+                ],
+            },
+            // ---------------------------------------------------------------- 6
+            Seccion {
+                titulo: "El diccionario y las consultas con comodines",
+                pasos: &[
+                    Paso {
+                        titulo: "Hash o árbol",
+                        bloques: &[
+                            Bloque::P("El diccionario tiene que encontrar rápido cada término de la consulta. Hay dos familias de estructuras:"),
+                            Bloque::Tabla(&["", "tabla hash", "árbol de búsqueda (B-tree)"], &[
+                                &["búsqueda exacta", "\\(O(1)\\) esperado", "\\(O(\\log M)\\)"],
+                                &["prefijos (<code>mon*</code>)", "imposible: el hash dispersa términos vecinos", "natural: los términos están ordenados"],
+                                &["vocabulario que crece", "hay que rehashear", "se rebalancea solo"],
+                            ]),
+                            Bloque::P("Por eso los motores que soportan comodines o autocompletado usan árboles (o tries, o autómatas como los FST de Lucene)."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Comodines al final, al inicio y en el medio",
+                        bloques: &[
+                            Bloque::P("Con un B-tree, <em>mon*</em> es fácil: recorremos los términos entre <em>mon</em> y <em>moo</em>. Eso da todos los términos con ese prefijo, y luego hacemos OR de sus listas."),
+                            Bloque::P("¿Y <em>*mon</em>? Mantenemos un <strong>segundo B-tree con los términos al revés</strong>: <em>lemon</em> se guarda como <em>nomel</em>. La consulta <em>*mon</em> se vuelve el prefijo <em>nom*</em> en el árbol invertido."),
+                            Bloque::P("Para <em>se*mon</em> combinamos ambos: los términos con prefijo <em>se</em> (árbol normal) intersectados con los de sufijo <em>mon</em> (árbol invertido)."),
+                            Bloque::Nota("Comodines con varios asteriscos, como <em>fi*mo*er</em>, ya no se resuelven bien así. Para eso están las dos técnicas que siguen."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "El índice permuterm",
+                        bloques: &[
+                            Bloque::P("Idea: agregar un símbolo de fin <code>$</code> a cada término y guardar <strong>todas sus rotaciones</strong> en el árbol, apuntando al término original. Así cualquier comodín se puede rotar hasta quedar al final, donde un árbol lo resuelve como prefijo."),
+                            Bloque::Visual("permuterm", "Rotaciones de hello$"),
+                            Bloque::P("La regla es: rotar la consulta hasta que el <code>*</code> quede al final. <em>X*</em> → <code>$X*</code>; <em>*X</em> → <code>X$*</code>; <em>X*Y</em> → <code>Y$X*</code>. El costo es espacio: cada término se guarda tantas veces como letras tiene más uno; en inglés, el diccionario crece alrededor de 10 veces."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "El índice de k-gramas",
+                        bloques: &[
+                            Bloque::Def("k-grama", "Secuencia de \\(k\\) caracteres consecutivos. Con <code>$</code> marcando inicio y fin, los 3-gramas de <em>castle</em> son <code>$ca, cas, ast, stl, tle, le$</code>."),
+                            Bloque::P("Un <strong>índice de k-gramas</strong> es otro índice invertido: cada k-grama apunta a los <em>términos del diccionario</em> que lo contienen. Para <em>re*ve</em> buscamos <code>$re AND ve$</code> y obtenemos términos como <em>relive, remove, retrieve</em>."),
+                            Bloque::Ejemplo("Hace falta un filtro final", &[
+                                "Para <em>red*</em> buscamos <code>$re AND red</code>.",
+                                "<em>retired</em> contiene ambos 3-gramas (empieza con <em>re</em> y tiene <em>red</em> al final), pero no calza con <em>red*</em>.",
+                                "Por eso los candidatos se verifican contra el patrón original antes de buscar sus postings.",
+                            ]),
+                            Bloque::Py(r##"def kgramas(termino, k=3):
+    t = "$" + termino + "$"
+    return {t[i:i + k] for i in range(len(t) - k + 1)}
+
+vocab = ["red", "redo", "reduce", "retired", "bored", "remove", "retrieve"]
+indice = {}
+for w in vocab:
+    for g in kgramas(w):
+        indice.setdefault(g, set()).add(w)
+
+candidatos = indice["$re"] & indice["red"]
+print("candidatos:", sorted(candidatos))
+print("tras filtrar:", sorted(w for w in candidatos if w.startswith("red")))"##),
+                        ],
+                    },
+                ],
+            },
+            // ---------------------------------------------------------------- 7
+            Seccion {
+                titulo: "Corrección ortográfica",
+                pasos: &[
+                    Paso {
+                        titulo: "Dos principios",
+                        bloques: &[
+                            Bloque::P("Cuando la consulta tiene un error (<em>carot</em>), el sistema puede sugerir o buscar directamente la forma correcta. Todos los algoritmos se apoyan en dos principios (IIR, sección 3.3):"),
+                            Bloque::Lista(&[
+                                "Entre las correcciones posibles, elegir la <strong>más cercana</strong> a lo que se escribió.",
+                                "Si hay empate o casi empate, elegir la <strong>más común</strong>: en la colección o en las consultas de otros usuarios.",
+                            ]),
+                            Bloque::P("Hay dos variantes. La corrección de <strong>términos aislados</strong> mira cada palabra por separado. La <strong>sensible al contexto</strong> mira la frase: en <em>flew form Heathrow</em>, <em>form</em> es una palabra válida, pero en ese contexto debería ser <em>from</em>."),
+                            Bloque::P("Para hablar de \"más cercana\" necesitamos una medida de distancia entre palabras."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Distancia de edición",
+                        bloques: &[
+                            Bloque::Def("Distancia de edición (Levenshtein)", "El número mínimo de operaciones para transformar \\(s_1\\) en \\(s_2\\), donde las operaciones son insertar, borrar o reemplazar un carácter, cada una con costo 1."),
+                            Bloque::P("Se calcula con programación dinámica. \\(D[i][j]\\) es la distancia entre los primeros \\(i\\) caracteres de \\(s_1\\) y los primeros \\(j\\) de \\(s_2\\):"),
+                            Bloque::F("D[i][j] = \\min \\begin{cases} D[i-1][j] + 1 & \\text{borrar} \\\\ D[i][j-1] + 1 & \\text{insertar} \\\\ D[i-1][j-1] + [\\,s_1[i] \\neq s_2[j]\\,] & \\text{reemplazar o copiar} \\end{cases}"),
+                            Bloque::P("Con \\(D[i][0] = i\\) y \\(D[0][j] = j\\). Llena la tabla de <em>fast</em> contra <em>cats</em> fila por fila:"),
+                            Bloque::Visual("edicion", "Distancia de edición entre fast y cats"),
+                            Bloque::P("El costo es \\(O(|s_1| \\cdot |s_2|)\\) en tiempo y espacio (o \\(O(|s_2|)\\) en espacio si se guardan solo dos filas)."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Práctica: implementa Levenshtein",
+                        bloques: &[
+                            Bloque::Reto(
+                                "Implementa <code>distancia(a, b)</code> con la tabla de programación dinámica del paso anterior.",
+                                r##"def distancia(a, b):
+    D = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    # 1. llena la primera columna y la primera fila
+    # 2. llena el resto con la recurrencia
+    return D[len(a)][len(b)]"##,
+                                r##"casos = [("fast", "cats", 3), ("cat", "dog", 3), ("kitten", "sitting", 3),
+         ("flaw", "lawn", 2), ("", "abc", 3), ("abc", "abc", 0), ("paris", "alice", 4)]
+for a, b, esperado in casos:
+    r = distancia(a, b)
+    assert r == esperado, f"distancia({a!r}, {b!r}) devolvio {r}; se esperaba {esperado}"
+    print("✓", a, "→", b, "=", r)
+print("Todas las pruebas pasaron.")"##,
+                                r##"def distancia(a, b):
+    D = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) + 1):
+        D[i][0] = i
+    for j in range(len(b) + 1):
+        D[0][j] = j
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            D[i][j] = min(D[i - 1][j] + 1,
+                          D[i][j - 1] + 1,
+                          D[i - 1][j - 1] + (a[i - 1] != b[j - 1]))
+    return D[len(a)][len(b)]"##,
+                            ),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Candidatos con k-gramas y Jaccard",
+                        bloques: &[
+                            Bloque::P("Calcular la distancia de edición contra todo el vocabulario sería carísimo. Primero se filtran <strong>candidatos</strong> con el índice de k-gramas: los términos que comparten muchos k-gramas con la consulta. Para medir \"muchos\" se usa el coeficiente de Jaccard:"),
+                            Bloque::F("J(A, B) = \\frac{|A \\cap B|}{|A \\cup B|}"),
+                            Bloque::Ejemplo("bord contra boardroom (IIR, sección 3.3.4)", &[
+                                "Bigramas de <em>bord</em>: <code>bo, or, rd</code> (3).",
+                                "Bigramas de <em>boardroom</em>: <code>bo, oa, ar, rd, dr, ro, oo, om</code> (8).",
+                                "Comparten <code>bo</code> y <code>rd</code>: \\(J = 2 / (3 + 8 - 2) = 2/9 \\approx 0{,}22\\). Bajo un umbral de, digamos, 0,4, se descarta.",
+                            ]),
+                            Bloque::Py(r##"def bigramas(w):
+    return {w[i:i + 2] for i in range(len(w) - 1)}
+
+def jaccard(a, b):
+    A, B = bigramas(a), bigramas(b)
+    return len(A & B) / len(A | B)
+
+consulta = "bord"
+for w in ["board", "boardroom", "border", "lord", "bored", "sword"]:
+    print(f"{w:10} J = {jaccard(consulta, w):.2f}")"##),
+                            Bloque::P("Solo a los candidatos que superan el umbral se les calcula la distancia de edición, y se elige el más cercano (y, en empate, el más frecuente)."),
+                        ],
+                    },
+                    Paso {
+                        titulo: "Corrección fonética: Soundex",
+                        bloques: &[
+                            Bloque::P("Algunos errores no son de tipeo sino de oído: alguien escribe un apellido como suena. <strong>Soundex</strong> convierte cada término en un código de 4 caracteres de modo que palabras que suenan parecido compartan código:"),
+                            Bloque::Lista(&[
+                                "Conservar la primera letra.",
+                                "Cambiar las demás: A E I O U H W Y → 0; B F P V → 1; C G J K Q S X Z → 2; D T → 3; L → 4; M N → 5; R → 6.",
+                                "Juntar dígitos iguales consecutivos en uno solo.",
+                                "Borrar los ceros y completar con ceros o cortar hasta tener letra + 3 dígitos.",
+                            ]),
+                            Bloque::Ejemplo("Herman", &[
+                                "H + e r m a n → H 0 6 5 0 5 → sin repetidos: H06505 → sin ceros: H655.",
+                            ]),
+                            Bloque::Py(r##"CODIGO = {}
+for letras, d in [("AEIOUHWY", "0"), ("BFPV", "1"), ("CGJKQSXZ", "2"),
+                  ("DT", "3"), ("L", "4"), ("MN", "5"), ("R", "6")]:
+    for c in letras:
+        CODIGO[c] = d
+
+def soundex(palabra):
+    p = palabra.upper()
+    digitos = [CODIGO.get(c, "") for c in p[1:]]
+    sin_rep = []
+    for d in digitos:
+        if not sin_rep or sin_rep[-1] != d:
+            sin_rep.append(d)
+    resto = "".join(sin_rep).replace("0", "")
+    return (p[0] + resto + "000")[:4]
+
+for w in ["Herman", "Hermann", "Robert", "Rupert", "Tymczak"]:
+    print(f"{w:8} {soundex(w)}")"##),
+                            Bloque::Clave("Soundex es tosco y pensado para apellidos en inglés, pero la idea, indexar una representación fonética, sigue en uso en búsqueda de nombres."),
+                        ],
+                    },
+                ],
+            },
+        ],
+        demo: None,
+        ejercicios: &[
+            Ejercicio { nivel: "básico", enunciado: "¿Cuántos tokens, tipos y términos tiene <em>a rose is a rose is a rose</em>, si las stop words son {a, is}?", solucion: "8 tokens; 3 tipos (a, rose, is); 1 término (rose)." },
+            Ejercicio { nivel: "básico", enunciado: "Calcula el código Soundex de <em>Tymczak</em> a mano.", solucion: "T + y m c z a k → T 0 5 2 2 0 2 → sin repetidos: T05202 → sin ceros: T522." },
+            Ejercicio { nivel: "intermedio", enunciado: "Calcula la tabla de distancia de edición entre <em>paris</em> y <em>alice</em>. ¿Qué secuencia de operaciones logra la distancia mínima?", solucion: "La distancia es 4. Una secuencia óptima: borrar p (aris), reemplazar r → l (alis), reemplazar s → c (alic) e insertar e al final (alice)." },
+            Ejercicio { nivel: "intermedio", enunciado: "¿Qué consulta se busca en el índice permuterm para <em>s*ng</em>? ¿Y para <em>fi*mo*er</em>?", solucion: "s*ng → ng$s*. Para fi*mo*er se busca er$fi* y luego se filtran los candidatos que además contienen mo entre el prefijo y el sufijo (verificación contra el patrón completo)." },
+            Ejercicio { nivel: "avanzado", enunciado: "Con una lista de 50.000 palabras en español, construye un índice de bigramas y un corrector: candidatos con Jaccard ≥ 0,4 y orden por distancia de edición. Mide cuántas distancias calculas por consulta frente a la fuerza bruta.", solucion: "Abierto. Lo esperable es reducir los cálculos de distancia en uno o dos órdenes de magnitud; discute qué errores se pierden con el filtro (por ejemplo, palabras muy cortas)." },
+        ],
+        quiz: &[
+            Pregunta { q: "¿Qué regla debe cumplir siempre la tokenización?", opciones: &["Separar siempre por guiones", "Ser la misma para documentos y consultas", "Eliminar toda la puntuación", "Pasar todo a mayúsculas"], correcta: 1, por_que: "Si índice y consulta tokenizan distinto, los términos no calzan aunque el documento sea relevante." },
+            Pregunta { q: "¿Por qué los buscadores web modernos no eliminan las stop words?", opciones: &["Porque no hay stop words en la web", "Porque las frases y relaciones las necesitan, y la ponderación ya les da poco peso", "Porque eliminarlas es lento", "Porque Porter las elimina solo"], correcta: 1, por_que: "Consultas como \"to be or not to be\" o \"flights to London\" dependen de ellas; compresión y pesos hacen innecesario borrarlas." },
+            Pregunta { q: "En general, el stemming…", opciones: &["aumenta precision y recall", "aumenta recall y puede bajar precision", "baja recall", "no afecta la búsqueda"], correcta: 1, por_que: "Junta variantes (más recall), pero también palabras distintas como operate y operative (menos precision)." },
+            Pregunta { q: "¿Cuál es la distancia de edición entre cat y dog?", opciones: &["1", "2", "3", "6"], correcta: 2, por_que: "No comparten ninguna letra en la misma posición: hay que reemplazar las tres." },
+        ],
+        referencias: &[
+            Referencia { cita: "Manning, C. D., Raghavan, P. y Schütze, H. (2008). <em>Introduction to Information Retrieval</em>. Cambridge University Press. Caps. 2 y 3.", url: Some(IIR_URL) },
+            Referencia { cita: "Porter, M. F. (1980). An algorithm for suffix stripping. <em>Program</em>, 14(3), 130–137.", url: Some("https://tartarus.org/martin/PorterStemmer/") },
+            Referencia { cita: "Snowball: stemmers para español y otros idiomas.", url: Some("https://snowballstem.org/algorithms/spanish/stemmer.html") },
+            Referencia { cita: "Levenshtein, V. I. (1966). Binary codes capable of correcting deletions, insertions, and reversals. <em>Soviet Physics Doklady</em>, 10(8), 707–710.", url: None },
+            Referencia { cita: "Jurafsky, D. y Martin, J. H. <em>Speech and Language Processing</em> (3.ª ed., borrador). Cap. 2: expresiones regulares, tokenización y distancia de edición.", url: Some("https://web.stanford.edu/~jurafsky/slp3/") },
         ],
     }
 }

@@ -593,3 +593,21 @@ html:not(.con-ventanas) .ind-pasos{display:block}
 .vis-lienzo .vf > b{padding-bottom:.5em}
 .vis-lienzo .vf > .df{margin-bottom:.45em}
 @media (max-width:900px){ .vis-lienzo .vf > b{padding-bottom:0} }
+/* diagramas de la leccion 1.2 */
+.crudo{margin:0;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:15px;padding:10px 14px;background:#f1f1ea;border-radius:10px}
+.par.tok{font-size:13.5px;padding:.4em .7em}
+.par.fuera{opacity:.25;text-decoration:line-through}
+.par.uno{background:var(--ink);color:var(--pink);border-color:var(--ink)}
+.porter{display:grid;gap:6px;max-width:34rem}
+.pt-f{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:#f6f6f0;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px;transition:all .25s}
+.pt-f u{text-decoration:none;background:color-mix(in srgb,var(--ink) 14%,#fff);border-radius:4px;padding:0 2px}
+.pt-f i{font-style:normal;font-size:12.5px;opacity:.75}
+.pt-f b{font-weight:700}
+.pt-f.pend{opacity:.45}
+.pt-f.act{background:var(--matcha);outline:2px solid var(--ink)}
+.pt-f.act u{background:var(--ink);color:var(--pink)}
+.vm.ed td.foco{background:var(--ink);color:var(--pink);font-weight:700}
+.vm.ed td.vec{background:var(--matcha)}
+.vm.ed td.res1{background:var(--matcha);outline:2px solid var(--ink);font-weight:700}
+.vm.ed th{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+.vis-lienzo > table{justify-self:center}
